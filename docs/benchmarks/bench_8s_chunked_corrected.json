@@ -1,0 +1,22 @@
+{
+ "vocals": {
+  "si_sdr": 20.46,
+  "baseline": 1.54,
+  "si_sdri": 18.91
+ },
+ "drums": {
+  "si_sdr": 12.87,
+  "baseline": -5.55,
+  "si_sdri": 18.42
+ },
+ "bass": {
+  "si_sdr": 10.42,
+  "baseline": -7.9,
+  "si_sdri": 18.32
+ },
+ "music": {
+  "si_sdr": 9.0,
+  "baseline": -7.05,
+  "si_sdri": 16.05
+ }
+}
