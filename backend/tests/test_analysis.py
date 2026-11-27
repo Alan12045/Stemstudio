@@ -33,3 +33,29 @@ def test_chords_and_key_known_progression():
 def test_silence_gives_no_chord():
     res = analysis.analyse(np.zeros(SR * 6, "float32"))
     assert all(c["chord"] == "N" for c in res["chords"])
+
+
+def test_sections_synthetic_structure_and_short_audio():
+    """Synthetic A-B-A-B-A song (different chord loops, 120 bpm clicks). Checks structure only: repeated parts share a group,
+    boundaries land near the truth, and short audio yields no sections. Says nothing about real-music accuracy."""
+    import numpy as np
+    from app.services import analysis as an
+    sr = an.SR; bpm = 120; bar = 4 * 60 / bpm
+    def part(chords, bars):
+        out = []
+        for i in range(bars):
+            f = chords[i % len(chords)]; t = np.arange(int(bar * sr)) / sr
+            x = sum(0.2 * np.sin(2 * np.pi * fr * t) for fr in f)
+            for b in range(4):
+                k = int(b * 0.5 * sr); x[k:k + 400] += 0.8 * np.hanning(400) * np.sin(2 * np.pi * 800 * t[:400])
+            out.append(x)
+        return np.concatenate(out)
+    A = part([(220, 277, 330), (196, 247, 294)], 8); B = part([(294, 370, 440), (330, 415, 494)], 8)
+    y = np.concatenate([A, B, A, B, A]).astype("float32"); dur = len(y) / sr
+    beats = [i * 0.5 for i in range(int(dur / 0.5))]
+    s = an.estimate_sections(y, beats, dur)
+    assert len(s) >= 3
+    assert s[0]["start_s"] == 0 and abs(s[-1]["end_s"] - dur) < 1
+    assert all(a["end_s"] <= b["start_s"] + 1e-6 for a, b in zip(s, s[1:]))
+    assert len({x["group"] for x in s}) < len(s)               # something repeats
+    assert an.estimate_sections(y[: 20 * sr], beats[:40], 20) == []

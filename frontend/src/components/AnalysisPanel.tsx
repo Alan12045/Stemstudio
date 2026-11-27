@@ -3,12 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Analysis } from "../types/api";
 import ChordStrip from "./ChordStrip";
-import { diatonicChords, transposeChord, transposeKey } from "../audio/music";
+import { diatonicChords, transposeChord, transposeKey, chordName, scaleNotes, noteName, keyTonicPc, type Notation } from "../audio/music";
+import NotationSwitch from "./NotationSwitch";
 
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const CHORDS = ["N", ...NOTES, ...NOTES.map((n) => n + "m")];
 
-export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, running, onRun, tempo = 1, semis = 0, dur = 0, position }: { pid: string; vid: string; a: Analysis | null; pos: number; onSeek: (t: number) => void; canRun: boolean; running: boolean; onRun: () => void; tempo?: number; semis?: number; dur?: number; position?: () => number }) {
+export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, running, onRun, tempo = 1, semis = 0, dur = 0, position, notation, onNotation, sa, onSa, saPc }: { notation: Notation; onNotation: (n: Notation) => void; sa: number | null; onSa: (v: number | null) => void; saPc: number; pid: string; vid: string; a: Analysis | null; pos: number; onSeek: (t: number) => void; canRun: boolean; running: boolean; onRun: () => void; tempo?: number; semis?: number; dur?: number; position?: () => number }) {
   const qc = useQueryClient(); const [err, setErr] = useState(""); const [bpm, setBpm] = useState("");
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.patchAnalysis(pid, vid, { expected_revision: a?.revision ?? 0, ...body }),
@@ -21,15 +22,18 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
   const cur = a.chords.findIndex((c) => pos >= c.start_s && pos < c.end_s);
   const liveKey = a.key ? transposeKey(a.key.label, semis) : null;
   const scale = liveKey ? diatonicChords(liveKey) : [];
+  const notes = liveKey ? scaleNotes(liveKey) : [];
+  const nm = (c: string) => chordName(c, notation, saPc);
   const playing = cur >= 0 ? transposeChord(a.chords[cur].chord, semis) : "";
   return (
     <div>
       {a.bpm && (
         <div className="row" style={{ marginBottom: 16, gap: 12 }}>
           <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Tempo</div><div style={{ fontSize: 24, fontWeight: 700 }}>{(a.bpm * tempo).toFixed(tempo === 1 ? 0 : 1)} <span className="muted" style={{ fontSize: 13, fontWeight: 400 }}>BPM</span></div></div>
-          <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Key{semis ? ` (${semis > 0 ? "+" : ""}${semis})` : ""}</div><div style={{ fontSize: 24, fontWeight: 700 }}>{liveKey ?? "?"}</div></div>
+          <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Key{semis ? ` (${semis > 0 ? "+" : ""}${semis})` : ""}</div><div style={{ fontSize: 24, fontWeight: 700 }}>{liveKey ? (notation === "sargam" ? <>Sa = {noteName(saPc, "western", 0)}<span className="muted" style={{ fontSize: 13, fontWeight: 400 }}> ({liveKey})</span></> : liveKey) : "?"}</div></div>
         </div>)}
-      {position && <ChordStrip chords={a.chords} dur={dur} tempo={tempo} semis={semis} position={position} onSeek={onSeek} />}
+      <div style={{ marginBottom: 14 }}><NotationSwitch notation={notation} onNotation={onNotation} sa={sa} onSa={onSa} autoSa={keyTonicPc(a.key?.label, semis)} /></div>
+      {position && <ChordStrip chords={a.chords} dur={dur} tempo={tempo} semis={semis} position={position} onSeek={onSeek} notation={notation} saPc={saPc} />}
 
       {scale.length > 0 && (
         <div style={{ marginBottom: 18 }}>
@@ -37,8 +41,12 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
           <div className="chordgrid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(72px,1fr))", maxHeight: "none" }} aria-label={`Diatonic chords of ${liveKey}`}>
             {scale.map((c) => (
               <div key={c.roman} className={`chordcell${c.chord === playing ? " cur" : ""}`} style={{ textAlign: "center", padding: 8 }}>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>{c.chord}</div><div className="strip-sub">{c.roman}</div></div>))}
+                <div style={{ fontSize: 17, fontWeight: 700 }}>{nm(c.chord)}</div><div className="strip-sub">{c.roman}</div></div>))}
           </div>
+          {notes.length > 0 && <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 6 }} aria-label={`Scale notes of ${liveKey}`}>
+            <span className="strip-sub">Scale notes</span>
+            {notes.map((n) => <span key={n.pc} className="chip" title={`${n.western} / ${n.sargam}`}><b style={{ color: "var(--text)" }}>{notation === "sargam" ? noteName(n.pc, "sargam", saPc) : n.western}</b><span style={{ opacity: .6 }}>{notation === "sargam" ? n.western : noteName(n.pc, "sargam", saPc)}</span></span>)}
+          </div>}
         </div>)}
 
       <details>
@@ -64,6 +72,7 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
       </details>
       {err && <p className="err" role="alert">{err}</p>}
       <p className="strip-sub" style={{ marginTop: 14 }}>{a.meta.method}. Values above come from the original song; your edits survive re-analysis.</p>
+      {!a.meta?.sections?.length && <p className="strip-sub">{a.meta?.sections ? "No song sections: the track is under about 40 s or has too few beats." : "No song sections yet. Re-run the analysis to estimate them."}</p>}
       <div className="row"><button className="btn sm" disabled={!canRun || running} onClick={onRun}>{running ? "Analysing..." : "Re-run analysis"}</button><span className="strip-sub">Lyrics are not available in this build.</span></div>
     </div>);
 }

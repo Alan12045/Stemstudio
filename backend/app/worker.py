@@ -335,6 +335,6 @@ def _analysis(ctx, db, job, ver, mix):
     if "bpm" not in man: a.bpm, a.bpm_confidence, a.beats_s = res["bpm"], res["bpm_confidence"], res["beats_s"]
     if "key" not in man: a.key = res["key"]
     if "chords" not in man: a.chords = res["chords"]
-    a.meta = {**(a.meta or {}), "method": res["method"], "bpm_note": res["bpm_note"], "analysed_at": now().isoformat()}
+    a.meta = {**(a.meta or {}), "sections": res["sections"], "sections_note": "Estimated from repetition and loudness. Names are guesses. Not available under about 40 s.", "method": res["method"], "bpm_note": res["bpm_note"], "analysed_at": now().isoformat()}
     db.add(a); db.commit()
     _finish(job.id, "completed", "completed", None, None, ctx)

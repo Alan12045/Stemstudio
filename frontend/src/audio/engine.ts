@@ -1,6 +1,7 @@
 import { SoundTouchNode } from "@soundtouchjs/audio-worklet";
 import processorUrl from "@soundtouchjs/audio-worklet/processor?url";
 import type { TrackMix } from "../types/api";
+import { DEFAULT_MET, clickKind, barPos, type MetSettings, type ClickKind } from "./metronome";
 
 interface Track { buffer: AudioBuffer; st: SoundTouchNode | null; gain: GainNode; pan: StereoPannerNode; src: AudioBufferSourceNode | null; mix: TrackMix }
 
@@ -18,11 +19,11 @@ export class Engine {
   /** live tempo (1 = original; duration/position stay in SONG time) and pitch in semitones. Pitch-preserving via SoundTouch per stem. */
   tempo = 1; semitones = 0; stReady = false; stError = "";
   // metronome: clicks follow the analysed beat grid (song time), scheduled ahead on the audio clock
-  metronomeOn = false; beats: number[] = []; countInBeats = 0; bpm = 0;
+  metronomeOn = false; beats: number[] = []; bpm = 0; met: MetSettings = { ...DEFAULT_MET };
   private clickGain = this.ctx.createGain();
   private lookTimer: number | null = null; private nextBeat = 0;
 
-  constructor() { this.master.connect(this.ctx.destination); this.clickGain.gain.value = 0.5; this.clickGain.connect(this.ctx.destination); }
+  constructor() { this.master.connect(this.ctx.destination); this.clickGain.gain.value = this.met.volume; this.clickGain.connect(this.ctx.destination); }
 
   private async ensureSt() {
     if (this.stReady || this.stError) return;
@@ -42,6 +43,7 @@ export class Engine {
     // already running through SoundTouch: retime in place and rebase the clock so position stays continuous
     this.offset = pos; this.startCtx = this.ctx.currentTime; this.tempo = tempo; this.semitones = semitones;
     for (const t of this.tracks.values()) { if (t.src) t.src.playbackRate.value = tempo; if (t.st) { t.st.playbackRate.value = tempo; t.st.pitchSemitones.value = semitones; } }
+    this.refreshMetronome();
   }
 
   async addTrack(id: string, url: string, mix: TrackMix) {
@@ -79,22 +81,44 @@ export class Engine {
     return Math.min(p, this.duration);
   }
 
-  private click(when: number, accent = false) {
+  private click(when: number, kind: ClickKind | "sub") {
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.frequency.value = accent ? 1500 : 1000; g.gain.setValueAtTime(0.6, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+    const [f, v] = kind === "accent" ? [1500, 0.9] : kind === "medium" ? [1200, 0.65] : kind === "sub" ? [800, 0.22] : [1000, 0.5];
+    o.frequency.value = f; g.gain.setValueAtTime(v, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
     o.connect(g); g.connect(this.clickGain); o.start(when); o.stop(when + 0.06);
   }
 
-  private startScheduler(at: number) {
+  /** Apply changed metronome settings; restarts the look-ahead scheduler from the current position when playing. */
+  refreshMetronome() {
+    this.clickGain.gain.value = this.met.volume;
     this.stopScheduler();
-    const pos0 = this.offset; this.nextBeat = this.beats.findIndex((b) => b >= pos0 - 1e-6);
-    if (this.nextBeat < 0) this.nextBeat = this.beats.length;
+    if (this.playing && this.metronomeOn && this.beats.length) this.startScheduler(this.position(), this.ctx.currentTime + 0.03);
+  }
+
+  /** Clicks follow the beat grid in SONG time, mapped to the audio clock; inside a loop the schedule wraps with the audio. */
+  private startScheduler(pos: number, at: number) {
+    this.stopScheduler();
+    const first = (p: number) => { const i = this.beats.findIndex((b) => b >= p - 1e-6); return i < 0 ? this.beats.length : i; };
+    let segPos = pos, t0 = at, k = first(pos);
     this.lookTimer = window.setInterval(() => {
       if (!this.metronomeOn || !this.playing) return;
-      const horizon = this.ctx.currentTime + 0.25;
-      while (this.nextBeat < this.beats.length) {
-        const t = at + (this.beats[this.nextBeat] - pos0) / this.tempo;          // song time -> audio-clock time (loop wrap not clicked)
-        if (t > horizon) break; if (t >= this.ctx.currentTime - 0.02) this.click(t, this.nextBeat % 4 === 0); this.nextBeat++;
+      const horizon = this.ctx.currentTime + 0.25, lp = this.loop, m = this.met;
+      for (let guard = 0; guard < 64 && k < this.beats.length; guard++) {
+        const bp = this.beats[k];
+        if (lp && bp >= lp.b - 1e-6) {                                   // loop wrap: continue from the loop start
+          t0 += (lp.b - segPos) / this.tempo; segPos = lp.a; k = first(lp.a);
+          if (k >= this.beats.length || this.beats[k] >= lp.b - 1e-6) return; continue;
+        }
+        const t = t0 + (bp - segPos) / this.tempo;
+        if (t > horizon) return;
+        if (t >= this.ctx.currentTime - 0.02) {
+          this.click(t, clickKind(barPos(k, m.downbeatIdx, m.bpb), m.accent, m.bpb, m.groups));
+          if (m.sub && k + 1 < this.beats.length) {
+            const mid = (bp + this.beats[k + 1]) / 2;
+            if (!lp || mid < lp.b - 1e-6) this.click(t0 + (mid - segPos) / this.tempo, "sub");
+          }
+        }
+        k++;
       }
     }, 50);
   }
@@ -104,10 +128,11 @@ export class Engine {
     if (this.playing) return;
     await this.ctx.resume();
     let at = this.ctx.currentTime + 0.05;
-    if (this.countInBeats > 0 && this.bpm > 0) {                    // count-in: N clicks, then the song starts together on the next beat
+    const ci = this.met.countInBars * this.met.bpb;
+    if (ci > 0 && this.bpm > 0) {                                    // count-in: N bars of clicks, then the song starts together on the next beat
       const step = 60 / (this.bpm * this.tempo);
-      for (let i = 0; i < this.countInBeats; i++) this.click(at + i * step, i === 0);
-      at += this.countInBeats * step;
+      for (let i = 0; i < ci; i++) this.click(at + i * step, clickKind(i % this.met.bpb, this.met.accent, this.met.bpb, this.met.groups));
+      at += ci * step;
     }
     for (const t of this.tracks.values()) {
       const s = this.ctx.createBufferSource(); s.buffer = t.buffer;
@@ -119,7 +144,7 @@ export class Engine {
       s.start(at, Math.min(this.offset, t.buffer.duration)); t.src = s;
     }
     this.startCtx = at; this.playing = true;
-    if (this.metronomeOn && !this.loop && this.beats.length) this.startScheduler(at);
+    if (this.metronomeOn && this.beats.length) this.startScheduler(this.offset, at);
   }
 
   private stopSources() { for (const t of this.tracks.values()) { try { t.src?.stop(); } catch { /* already stopped */ } t.src?.disconnect(); t.src = null; t.st?.disconnect(); t.st = null; } }

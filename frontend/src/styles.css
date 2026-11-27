@@ -146,3 +146,8 @@ tr:last-child td{border-bottom:none}
 @media (max-width:1100px){.studio{grid-template-columns:1fr}.side{position:static;max-height:none}.hero{grid-template-columns:1fr}}
 @media (max-width:700px){.strip{grid-template-columns:1fr}.dock-top{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* tuner modal, click settings popover */
+.modal-back{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.modal{width:min(440px,100%);background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+.dockpop{position:absolute;bottom:calc(100% + 10px);right:0;width:min(360px,92vw);background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);z-index:40}
+.dockpop .field select,.dockpop .field input[type=text]{width:100%}

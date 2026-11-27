@@ -3,13 +3,17 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Engine } from "../audio/engine";
+import { DEFAULT_MET, ACCENTS, parseGroups, nearestBeat, type MetSettings } from "../audio/metronome";
+import { keyTonicPc, type Notation } from "../audio/music";
+import SectionBar from "../components/SectionBar";
+import Tuner from "../components/Tuner";
 import { useStudio } from "../hooks/useStudio";
 import JobPanel from "../components/JobPanel";
 import Instruments from "../components/Instruments";
 import AnalysisPanel from "../components/AnalysisPanel";
 import Waveform from "../components/Waveform";
 import { AppBar, PlayIcon, PauseIcon } from "../components/Chrome";
-import type { Stem } from "../types/api";
+import type { Stem, Section } from "../types/api";
 
 const COLORS = ["#E5E7EB", "#22D3EE", "#FB923C", "#A3E635", "#F472B6", "#FBBF24", "#60A5FA", "#34D399"];
 const stemColor = (s: Stem, i: number) => { const k = `${s.label} ${s.family}`.toLowerCase();
@@ -32,7 +36,16 @@ export default function Studio() {
   const [showExport, setShowExport] = useState(qs.get("export") === "1"); const [exp, setExp] = useState<string>(""); const [bits, setBits] = useState("24"); const [tempo, setTempo] = useState(1); const [semis, setSemis] = useState(0); const [metExport, setMetExport] = useState(false);
   const [liveTempo, setLiveTempo] = useState(1); const [livePitch, setLivePitch] = useState(0); const [liveErr, setLiveErr] = useState("");
   const applyLive = async (t: number, p: number) => { setLiveTempo(t); setLivePitch(p); try { await engine.current?.setTempoPitch(t, p); setLiveErr(""); } catch (e) { setLiveErr((e as Error).message); } };
-  const [metOn, setMetOn] = useState(false); const [countIn, setCountIn] = useState(false); const [anaBusy, setAnaBusy] = useState(false); const [saveErr, setSaveErr] = useState("");
+  const [metOn, setMetOn] = useState(false);
+  const [met, setMet] = useState<MetSettings>(() => { try { return { ...DEFAULT_MET, ...JSON.parse(localStorage.getItem("ss.met") ?? "{}"), downbeatIdx: 0 }; } catch { return DEFAULT_MET; } });
+  const [showClick, setShowClick] = useState(false); const [showTuner, setShowTuner] = useState(false);
+  const [notation, setNotation] = useState<Notation>(() => (localStorage.getItem("ss.notation") === "sargam" ? "sargam" : "western")); const [saOv, setSaOv] = useState<number | null>(() => { const v = localStorage.getItem("ss.sa"); return v === null ? null : +v; });
+  useEffect(() => { localStorage.setItem("ss.notation", notation); }, [notation]);
+  useEffect(() => { if (saOv === null) localStorage.removeItem("ss.sa"); else localStorage.setItem("ss.sa", String(saOv)); }, [saOv]);
+  useEffect(() => { const { downbeatIdx, ...keep } = met; localStorage.setItem("ss.met", JSON.stringify(keep)); }, [met]);
+  const autoSa = keyTonicPc(version.data?.analysis?.key?.label, livePitch); const saPc = saOv ?? autoSa ?? 0;
+  const sections: Section[] = version.data?.analysis?.meta?.sections ?? [];
+  const patchMet = (o: Partial<MetSettings>) => setMet((m) => ({ ...m, ...o })); const [anaBusy, setAnaBusy] = useState(false); const [saveErr, setSaveErr] = useState("");
 
   // build the audio engine whenever a (new) version is ready; do not auto-play
   useEffect(() => {
@@ -45,7 +58,7 @@ export default function Studio() {
   }, [version.data?.id, version.dataUpdatedAt]); // eslint-disable-line
   useEffect(() => () => engine.current?.dispose(), []);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 250); return () => clearInterval(t); }, []);
-  useEffect(() => { const e = engine.current, a = version.data?.analysis; if (!e) return; e.metronomeOn = metOn; e.beats = a?.beats_s ?? []; e.bpm = a?.bpm ?? 0; e.countInBeats = countIn && a?.bpm ? 4 : 0; }, [metOn, countIn, version.data, loaded]);
+  useEffect(() => { const e = engine.current, a = version.data?.analysis; if (!e) return; e.metronomeOn = metOn; e.beats = a?.beats_s ?? []; e.bpm = a?.bpm ?? 0; e.met = met; e.refreshMetronome(); }, [metOn, met, version.data, loaded]);
   useEffect(() => { if (mix && loaded) { engine.current?.applyAll(mix.tracks); engine.current?.setMaster(mix.master_gain); } }, [mix, loaded]);
 
   // debounced autosave with optimistic-concurrency revision
@@ -71,6 +84,7 @@ export default function Studio() {
       <AppBar back>
         <h1 className="title grow">{p?.title ?? "..."}</h1>
         {p?.active_job && <span className="chip ok"><span className="dot" />{p.active_job.stage}</span>}
+        <button className="btn" onClick={() => setShowTuner(true)}>Tuner</button>
         <div className="pop-wrap">
           <button className="btn primary" onClick={() => setShowExport((x) => !x)} disabled={!stems.length} aria-expanded={showExport}>Export</button>
           {showExport && (
@@ -101,6 +115,8 @@ export default function Studio() {
                   <span className="chip">{sorted.length} tracks</span></div>
                 {loadErr && <p className="err" role="alert">Could not load audio: {loadErr}</p>}
                 {!loaded && !loadErr && <p className="muted">Decoding stems...</p>}
+                {sections.length > 0 && <SectionBar sections={sections} dur={dur} tempo={liveTempo} position={position} onSeek={(t) => engine.current?.seek(t)} note={version.data.analysis?.meta?.sections_note}
+                  onLoop={(sc) => { const l = { a: sc.start_s, b: sc.end_s }; setLoop(l); engine.current?.setLoop(l); }} />}
                 {mix && sorted.map((s, i) => { const t = mix.tracks[s.id]; if (!t) return null; const col = stemColor(s, i); return (
                   <div className="strip" key={s.id}>
                     <div className="strip-l">
@@ -131,13 +147,14 @@ export default function Studio() {
                 <button role="tab" aria-selected={tab === "info"} onClick={() => setTab("info")}>Details</button></div>
               {tab === "instruments" ? <Instruments cands={version.data.candidates} /> : tab === "analysis" ? (
                 <AnalysisPanel pid={id} vid={version.data.id} a={version.data.analysis} pos={position()} onSeek={(t) => engine.current?.seek(t)} canRun={!p?.active_job} running={anaBusy || !!p?.active_job}
-                  tempo={liveTempo} semis={livePitch} dur={dur} position={position} onRun={async () => { setAnaBusy(true); try { await api.startJob(id, "analysis"); qc.invalidateQueries({ queryKey: ["project", id] }); } catch (e) { alert((e as Error).message); } finally { setAnaBusy(false); } }} />
+                  tempo={liveTempo} semis={livePitch} dur={dur} position={position} notation={notation} onNotation={setNotation} sa={saOv} onSa={setSaOv} saPc={saPc} onRun={async () => { setAnaBusy(true); try { await api.startJob(id, "analysis"); qc.invalidateQueries({ queryKey: ["project", id] }); } catch (e) { alert((e as Error).message); } finally { setAnaBusy(false); } }} />
               ) : (
                 <div><p className="muted" style={{ marginTop: 0 }}>Mode: {version.data.mode}. Sum of stems + residual vs original: relative RMS error {version.data.model_config.consistency?.relative_rms_error?.toExponential(2) ?? "n/a"} ({version.data.model_config.consistency?.pass ? "pass" : "fail"}; gate 1e-5).</p>
                   <p className="muted">Lyrics are not part of this build.</p></div>)}
             </aside>)}
         </div>
       </main>
+      {showTuner && <Tuner onClose={() => setShowTuner(false)} notation={notation} saPc={saPc} />}
       {version.data && (
         <div className="dock" role="toolbar" aria-label="Transport">
           <div className="dock-in">
@@ -155,8 +172,33 @@ export default function Studio() {
               <button className="btn sm" onClick={() => applyLive(1, 0)} disabled={liveTempo === 1 && livePitch === 0}>Reset</button>
               <span className="grow" />
               {liveErr && <span className="err" role="alert">{liveErr}</span>}
-              <label className="toggle"><input type="checkbox" checked={metOn} onChange={(e) => setMetOn(e.target.checked)} disabled={!version.data.analysis} />Metronome</label>
-              <label className="toggle"><input type="checkbox" checked={countIn} onChange={(e) => setCountIn(e.target.checked)} disabled={!version.data.analysis} />Count-in</label>
+              <div className="pop-wrap">
+                <label className="toggle"><input type="checkbox" checked={metOn} onChange={(e) => setMetOn(e.target.checked)} disabled={!version.data.analysis} />Metronome</label>
+              </div>
+              <div className="pop-wrap">
+                <button className="btn sm" onClick={() => setShowClick((x) => !x)} aria-expanded={showClick} disabled={!version.data.analysis} title={version.data.analysis ? "" : "Run the analysis first: the click follows the detected beats"}>Click settings</button>
+                {showClick && version.data.analysis && (
+                  <div className="dockpop" role="dialog" aria-label="Metronome settings">
+                    <div className="row"><div className="eyebrow">Click settings</div><span className="grow" /><button className="btn sm ghost" onClick={() => setShowClick(false)} aria-label="Close click settings">Done</button></div>
+                    <label className="field">Click volume <b style={{ color: "var(--muted)" }}>{Math.round(met.volume * 100)}%</b>
+                      <input type="range" min={0.05} max={1.5} step={0.05} value={met.volume} onChange={(e) => patchMet({ volume: +e.target.value })} aria-label="Click volume" /></label>
+                    <div className="row">
+                      <label className="field" style={{ flex: 1 }}>Beats per bar
+                        <select value={met.bpb} onChange={(e) => patchMet({ bpb: +e.target.value })} aria-label="Beats per bar">{[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16].map((n) => <option key={n}>{n}</option>)}</select></label>
+                      <label className="field" style={{ flex: 1 }}>Count-in
+                        <select value={met.countInBars} onChange={(e) => patchMet({ countInBars: +e.target.value as 0 | 1 | 2 })} aria-label="Count-in length"><option value={0}>Off</option><option value={1}>1 bar</option><option value={2}>2 bars</option></select></label>
+                    </div>
+                    <label className="field">Accent pattern
+                      <select value={met.accent} onChange={(e) => patchMet({ accent: e.target.value as MetSettings["accent"] })} aria-label="Accent pattern">{ACCENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+                    {met.accent === "groups" && (<label className="field">Groups (must add up to {met.bpb})
+                      <input type="text" value={met.groups} placeholder={met.bpb === 7 ? "3+2+2" : met.bpb === 16 ? "4+4+4+4" : `e.g. ${met.bpb}`} onChange={(e) => patchMet({ groups: e.target.value })} aria-label="Accent groups" aria-invalid={!!met.groups && !parseGroups(met.groups, met.bpb)} />
+                      {met.groups && !parseGroups(met.groups, met.bpb) && <span className="err">Groups must be whole numbers adding up to {met.bpb}. Using beat 1 only for now.</span>}</label>)}
+                    <label className="toggle" style={{ alignSelf: "flex-start" }}><input type="checkbox" checked={met.sub} onChange={(e) => patchMet({ sub: e.target.checked })} />Subdivide (8th-note clicks)</label>
+                    <div className="row"><button className="btn sm" onClick={() => patchMet({ downbeatIdx: nearestBeat(version.data!.analysis!.beats_s, position()) })}>Set bar 1 at playhead</button>
+                      <span className="strip-sub">The detected beats do not say which one starts a bar. Use this if the accent lands on the wrong beat.</span></div>
+                    <p className="strip-sub" style={{ margin: 0 }}>Clicks follow the detected beat grid, the live speed, and the loop. Settings are remembered.</p>
+                  </div>)}
+              </div>
               <button className="btn sm" disabled={!loaded} onClick={() => { const a = position(); const l = { a, b: Math.min(dur, a + 8) }; setLoop(l); engine.current?.setLoop(l); }}>Loop 8 s</button>
               <button className="btn sm" disabled={!loop} onClick={() => { setLoop(null); engine.current?.setLoop(null); }}>Clear loop</button>
             </div>
