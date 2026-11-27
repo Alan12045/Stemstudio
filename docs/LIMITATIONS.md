@@ -24,3 +24,7 @@ Not verified: Windows setup scripts (written, never run on Windows), browser pla
 - Offline test (headless Chrome, synthetic tones, 4 stems): rendered lengths matched the expected length exactly, and the four stems were bit-identical, so no drift between stems. Pitch was measured with a crude zero-crossing estimate and landed within about 3% of target; this is not a perceptual or accuracy benchmark.
 - Metronome clicks do not account for SoundTouch's processing latency (tens of ms).
 - Not yet tried on Alan's machine or with real stems in a populated Studio page; timeline scaling was verified only on a synthetic test page.
+
+## AudioSep (open-vocabulary extraction)
+- Implemented but never run end to end by the authors: the build sandbox (about 1.8 GB RAM) cannot load it. Only the glue code is tested, with a fake runner. First real run is on your machine.
+- Checkpoint licence not verified. Quality on classical Indian instruments (tabla, sitar, etc.) is unmeasured. Expect leakage between percussion and other stems.
