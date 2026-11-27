@@ -3,9 +3,9 @@ import { westernName, type Notation } from "../audio/music";
 export default function NotationSwitch({ notation, onNotation, sa, onSa, autoSa, compact }: { notation: Notation; onNotation: (n: Notation) => void; sa: number | null; onSa: (v: number | null) => void; autoSa: number | null; compact?: boolean }) {
   return (
     <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-      <div className="seg" role="radiogroup" aria-label="Note names" style={{ margin: 0, padding: 3 }}>
-        <button role="radio" aria-checked={notation === "western"} aria-selected={notation === "western"} onClick={() => onNotation("western")}>C D E</button>
-        <button role="radio" aria-checked={notation === "sargam"} aria-selected={notation === "sargam"} onClick={() => onNotation("sargam")}>Sa Re Ga</button>
+      <div className="seg" role="radiogroup" aria-label="Note names" style={{ margin: 0, padding: 3, flex: "none" }}>
+        <button style={{ whiteSpace: "nowrap", padding: "7px 14px", flex: "none" }} role="radio" aria-checked={notation === "western"} aria-selected={notation === "western"} onClick={() => onNotation("western")}>C D E</button>
+        <button style={{ whiteSpace: "nowrap", padding: "7px 14px", flex: "none" }} role="radio" aria-checked={notation === "sargam"} aria-selected={notation === "sargam"} onClick={() => onNotation("sargam")}>Sa Re Ga</button>
       </div>
       {notation === "sargam" && (
         <label className="field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>Sa =

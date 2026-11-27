@@ -30,7 +30,7 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
       {a.bpm && (
         <div className="row" style={{ marginBottom: 16, gap: 12 }}>
           <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Tempo</div><div style={{ fontSize: 24, fontWeight: 700 }}>{(a.bpm * tempo).toFixed(tempo === 1 ? 0 : 1)} <span className="muted" style={{ fontSize: 13, fontWeight: 400 }}>BPM</span></div></div>
-          <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Key{semis ? ` (${semis > 0 ? "+" : ""}${semis})` : ""}</div><div style={{ fontSize: 24, fontWeight: 700 }}>{liveKey ? (notation === "sargam" ? <>Sa = {noteName(saPc, "western", 0)}<span className="muted" style={{ fontSize: 13, fontWeight: 400 }}> ({liveKey})</span></> : liveKey) : "?"}</div></div>
+          <div className="chordcell" style={{ flex: 1, padding: 12 }}><div className="eyebrow">Key{semis ? ` (${semis > 0 ? "+" : ""}${semis})` : ""}</div><div style={{ fontSize: 24, fontWeight: 700 }}>{liveKey ? (notation === "sargam" ? <>Sa = {noteName(saPc, "western", 0)}<div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>song key {liveKey}</div></> : liveKey) : "?"}</div></div>
         </div>)}
       <div style={{ marginBottom: 14 }}><NotationSwitch notation={notation} onNotation={onNotation} sa={sa} onSa={onSa} autoSa={keyTonicPc(a.key?.label, semis)} /></div>
       {position && <ChordStrip chords={a.chords} dur={dur} tempo={tempo} semis={semis} position={position} onSeek={onSeek} notation={notation} saPc={saPc} />}
