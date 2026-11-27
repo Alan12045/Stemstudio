@@ -1,0 +1,476 @@
+{
+ "revision": 1,
+ "prompt_templates": [
+  "the sound of a {}",
+  "a recording of {} playing",
+  "{} music"
+ ],
+ "entries": [
+  {
+   "label": "vocals",
+   "family": "voice",
+   "aliases": [
+    "human singing voice",
+    "singer",
+    "lead vocal"
+   ],
+   "ast_labels": [
+    "Singing",
+    "Male singing",
+    "Female singing",
+    "Vocal music",
+    "Choir"
+   ],
+   "quick_stem": "vocals"
+  },
+  {
+   "label": "drum kit",
+   "family": "percussion",
+   "aliases": [
+    "drums",
+    "drum set"
+   ],
+   "ast_labels": [
+    "Drum kit",
+    "Drum",
+    "Snare drum",
+    "Bass drum",
+    "Hi-hat",
+    "Cymbal"
+   ],
+   "quick_stem": "drums"
+  },
+  {
+   "label": "bass guitar",
+   "family": "strings",
+   "aliases": [
+    "electric bass",
+    "bass"
+   ],
+   "ast_labels": [
+    "Bass guitar"
+   ],
+   "quick_stem": "bass"
+  },
+  {
+   "label": "electric guitar",
+   "family": "strings",
+   "aliases": [
+    "distorted guitar"
+   ],
+   "ast_labels": [
+    "Electric guitar",
+    "Distortion"
+   ],
+   "quick_stem": "guitar"
+  },
+  {
+   "label": "acoustic guitar",
+   "family": "strings",
+   "aliases": [
+    "classical guitar",
+    "steel-string guitar"
+   ],
+   "ast_labels": [
+    "Acoustic guitar",
+    "Steel guitar, slide guitar"
+   ],
+   "quick_stem": "guitar"
+  },
+  {
+   "label": "piano",
+   "family": "keys",
+   "aliases": [
+    "grand piano",
+    "upright piano"
+   ],
+   "ast_labels": [
+    "Piano",
+    "Electric piano"
+   ],
+   "quick_stem": "piano"
+  },
+  {
+   "label": "synthesizer",
+   "family": "electronic",
+   "aliases": [
+    "synth",
+    "keyboard synth pad"
+   ],
+   "ast_labels": [
+    "Synthesizer",
+    "Electronic organ"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "organ",
+   "family": "keys",
+   "aliases": [
+    "pipe organ",
+    "hammond organ"
+   ],
+   "ast_labels": [
+    "Organ",
+    "Hammond organ"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "harmonium",
+   "family": "keys",
+   "aliases": [
+    "reed organ",
+    "pump organ"
+   ],
+   "ast_labels": [
+    "Harmonica",
+    "Accordion"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "accordion",
+   "family": "keys",
+   "aliases": [
+    "squeezebox"
+   ],
+   "ast_labels": [
+    "Accordion"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "violin",
+   "family": "strings",
+   "aliases": [
+    "fiddle"
+   ],
+   "ast_labels": [
+    "Violin, fiddle",
+    "Bowed string instrument"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "cello",
+   "family": "strings",
+   "aliases": [
+    "violoncello"
+   ],
+   "ast_labels": [
+    "Cello"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "double bass",
+   "family": "strings",
+   "aliases": [
+    "upright bass",
+    "contrabass"
+   ],
+   "ast_labels": [
+    "Double bass"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "harp",
+   "family": "strings",
+   "aliases": [
+    "concert harp"
+   ],
+   "ast_labels": [
+    "Harp"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "sitar",
+   "family": "strings",
+   "aliases": [
+    "Indian sitar"
+   ],
+   "ast_labels": [
+    "Sitar"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "veena",
+   "family": "strings",
+   "aliases": [
+    "saraswati veena",
+    "rudra veena"
+   ],
+   "ast_labels": [
+    "Plucked string instrument"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "tanpura",
+   "family": "strings",
+   "aliases": [
+    "tambura",
+    "drone"
+   ],
+   "ast_labels": [],
+   "quick_stem": null
+  },
+  {
+   "label": "sarod",
+   "family": "strings",
+   "aliases": [
+    "Indian sarod"
+   ],
+   "ast_labels": [],
+   "quick_stem": null
+  },
+  {
+   "label": "santoor",
+   "family": "strings",
+   "aliases": [
+    "hammered dulcimer"
+   ],
+   "ast_labels": [
+    "Dulcimer"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "mandolin",
+   "family": "strings",
+   "aliases": [
+    "mandola"
+   ],
+   "ast_labels": [
+    "Mandolin"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "banjo",
+   "family": "strings",
+   "aliases": [],
+   "ast_labels": [
+    "Banjo"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "ukulele",
+   "family": "strings",
+   "aliases": [],
+   "ast_labels": [
+    "Ukulele"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "tabla",
+   "family": "percussion",
+   "aliases": [
+    "Indian tabla drums",
+    "tabla and bayan"
+   ],
+   "ast_labels": [
+    "Tabla"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "dholak",
+   "family": "percussion",
+   "aliases": [
+    "dholki",
+    "dhol drum"
+   ],
+   "ast_labels": [
+    "Drum"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "mridangam",
+   "family": "percussion",
+   "aliases": [
+    "Carnatic mridangam"
+   ],
+   "ast_labels": [],
+   "quick_stem": null
+  },
+  {
+   "label": "chenda",
+   "family": "percussion",
+   "aliases": [
+    "Kerala chenda drum"
+   ],
+   "ast_labels": [],
+   "quick_stem": null
+  },
+  {
+   "label": "congas",
+   "family": "percussion",
+   "aliases": [
+    "bongos"
+   ],
+   "ast_labels": [
+    "Conga",
+    "Bongo"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "tambourine",
+   "family": "percussion",
+   "aliases": [
+    "shaker"
+   ],
+   "ast_labels": [
+    "Tambourine",
+    "Shaker",
+    "Maraca"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "timpani",
+   "family": "percussion",
+   "aliases": [
+    "kettle drum"
+   ],
+   "ast_labels": [
+    "Timpani"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "marimba",
+   "family": "percussion",
+   "aliases": [
+    "xylophone",
+    "vibraphone"
+   ],
+   "ast_labels": [
+    "Marimba, xylophone",
+    "Vibraphone",
+    "Glockenspiel"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "bansuri flute",
+   "family": "winds",
+   "aliases": [
+    "Indian bamboo flute",
+    "flute"
+   ],
+   "ast_labels": [
+    "Flute",
+    "Wind instrument, woodwind instrument"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "clarinet",
+   "family": "winds",
+   "aliases": [],
+   "ast_labels": [
+    "Clarinet"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "oboe",
+   "family": "winds",
+   "aliases": [],
+   "ast_labels": [
+    "Oboe"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "saxophone",
+   "family": "winds",
+   "aliases": [
+    "sax"
+   ],
+   "ast_labels": [
+    "Saxophone"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "shehnai",
+   "family": "winds",
+   "aliases": [
+    "Indian shehnai oboe"
+   ],
+   "ast_labels": [],
+   "quick_stem": null
+  },
+  {
+   "label": "trumpet",
+   "family": "brass",
+   "aliases": [],
+   "ast_labels": [
+    "Trumpet"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "trombone",
+   "family": "brass",
+   "aliases": [],
+   "ast_labels": [
+    "Trombone"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "french horn",
+   "family": "brass",
+   "aliases": [
+    "horn"
+   ],
+   "ast_labels": [
+    "French horn"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "tuba",
+   "family": "brass",
+   "aliases": [],
+   "ast_labels": [
+    "Tuba"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "string section",
+   "family": "strings",
+   "aliases": [
+    "orchestral strings ensemble"
+   ],
+   "ast_labels": [
+    "Orchestra"
+   ],
+   "quick_stem": null
+  },
+  {
+   "label": "choir",
+   "family": "voice",
+   "aliases": [
+    "choral voices",
+    "backing vocals"
+   ],
+   "ast_labels": [
+    "Choir"
+   ],
+   "quick_stem": null
+  }
+ ]
+}
