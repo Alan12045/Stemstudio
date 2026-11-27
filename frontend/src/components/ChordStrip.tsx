@@ -15,13 +15,13 @@ export default function ChordStrip({ chords, dur, tempo, semis, position, onSeek
     tick(); return () => cancelAnimationFrame(raf);
   }, [tempo, dur, position]);
   return (
-    <div ref={box} style={{ overflow: "hidden", width: "100%", marginBottom: 12, border: "1px solid var(--border)", borderRadius: 6 }} aria-label={`Chord timeline at ${tempo.toFixed(2)}x speed, transposed ${semis} semitones`} role="group">
-      <div ref={inner} style={{ position: "relative", height: 44 }}>
+    <div ref={box} style={{ overflow: "hidden", width: "100%", marginBottom: 16, border: "1px solid var(--border)", borderRadius: 12, background: "var(--bg2)" }} aria-label={`Chord timeline at ${tempo.toFixed(2)}x speed, transposed ${semis} semitones`} role="group">
+      <div ref={inner} style={{ position: "relative", height: 52 }}>
         {chords.map((c, i) => (
-          <button key={i} onClick={() => onSeek(c.start_s)} title={`${c.start_s.toFixed(1)}s`} style={{ position: "absolute", top: 0, bottom: 0, left: `${(c.start_s / (dur || 1)) * 100}%`, width: `${((c.end_s - c.start_s) / (dur || 1)) * 100}%`, overflow: "hidden", background: c.chord === "N" ? "#000" : "#15151a", border: "1px solid #3A3A42", color: "#fff", padding: 0, cursor: "pointer", fontWeight: 600 }}>
+          <button key={i} onClick={() => onSeek(c.start_s)} title={`${c.start_s.toFixed(1)}s`} style={{ position: "absolute", top: 4, bottom: 4, left: `calc(${(c.start_s / (dur || 1)) * 100}% + 2px)`, width: `calc(${((c.end_s - c.start_s) / (dur || 1)) * 100}% - 4px)`, overflow: "hidden", background: c.chord === "N" ? "transparent" : "var(--surface3)", border: "1px solid var(--border2)", borderRadius: 8, color: c.chord === "N" ? "var(--faint)" : "var(--text)", padding: 0, cursor: "pointer", fontWeight: 650 }}>
             {transposeChord(c.chord, semis)}
           </button>))}
-        <div ref={head} style={{ position: "absolute", top: 0, bottom: 0, width: 2, background: "#fff", pointerEvents: "none" }} />
+        <div ref={head} style={{ position: "absolute", top: 0, bottom: 0, width: 2, background: "var(--accent)", pointerEvents: "none" }} />
       </div>
     </div>);
 }
