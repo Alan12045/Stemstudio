@@ -389,4 +389,13 @@ def download(aid: str, name: str = "audio", db: Session = Depends(get_db)):
 
 _dist = ROOT / "frontend" / "dist"
 if _dist.exists():
-    app.mount("/", StaticFiles(directory=_dist, html=True), name="ui")
+    class _SPA(StaticFiles):
+        """Serve index.html for client-side routes such as /p/<id>, so a browser reload on a studio page works."""
+        async def get_response(self, path, scope):
+            try:
+                return await super().get_response(path, scope)
+            except Exception as ex:  # starlette HTTPException 404 for unknown paths
+                if getattr(ex, "status_code", None) == 404 and not path.startswith("api/"):
+                    return await super().get_response("index.html", scope)
+                raise
+    app.mount("/", _SPA(directory=_dist, html=True), name="ui")

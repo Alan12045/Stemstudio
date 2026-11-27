@@ -20,7 +20,10 @@ class Settings(BaseSettings):
     demucs_disable_mkldnn: bool = False  # set true on low-RAM hosts
     heartbeat_stale_sec: int = 120
     auto_extract_limit: int = 12
+    classical_auto: bool = True          # Alan's standing instruction: try classical Indian instruments on every Adaptive run (needs AudioSep)
+    classical_auto_limit: int = 3
     enable_quick6: bool = False         # blueprint 16: Quick 6 only after its benchmark passes
+    audiosep_python: str = ""            # python of the AudioSep venv (written by scripts/setup_audiosep.*)
     audiosep_dir: str = ""              # optional: path to a checked-out AudioSep + checkpoint
     taxonomy_path: Path = ROOT / "configs" / "taxonomy.json"
     registry_path: Path = ROOT / "configs" / "model_registry.json"

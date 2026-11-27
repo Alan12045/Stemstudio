@@ -12,6 +12,7 @@ export interface VersionData { id: string; mode: string; status: string; mix: Mi
   duration_sec: number; sample_rate: number; mixture_url: string; stems: Stem[]; candidates: Candidate[]; analysis: Analysis | null }
 export interface Models { device: string; capabilities: Record<string, any>; health: Record<string, any>; registry: Record<string, any> }
 
+export interface Section { start_s: number; end_s: number; label: string; group: string }
 export interface Chord { start_s: number; end_s: number; chord: string; confidence: number }
 export interface Analysis { bpm: number | null; bpm_confidence: number | null; beats_s: number[]; key: { label: string; tonic?: string; mode?: string; correlation?: number; margin?: number; manual?: boolean } | null;
   chords: Chord[]; lyrics: { start_s: number; end_s: number; text: string }[]; meta: Record<string, any>; manual_fields: string[]; revision: number }

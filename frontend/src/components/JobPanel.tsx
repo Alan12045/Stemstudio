@@ -24,25 +24,26 @@ export default function JobPanel({ project, onDone }: { project: Project; onDone
   const frac = j?.progress?.fraction ?? (j?.progress?.total_units ? j.progress.completed_units / j.progress.total_units : null);
   return (
     <section className="panel" aria-labelledby="job-h">
-      <h2 id="job-h" style={{ marginTop: 0 }}>Separate</h2>
-      <div className="row">
-        <button className="btn" disabled={busy} onClick={() => start.mutate({ mode: "quick2" })} title="Vocals + accompaniment">Quick 2</button>
-        <button className="btn" disabled={busy} onClick={() => start.mutate({ mode: "quick4" })} title="Vocals, drums, bass, other">Quick 4</button>
-        <button className="btn" disabled title="Experimental, not benchmarked. Enable with ENABLE_QUICK6=true in .env">Quick 6 (off)</button>
-        <button className="btn primary" disabled={busy} onClick={() => start.mutate({ mode: "adaptive" })} title="Discover instruments, then extract what the installed models support">Adaptive (discover instruments)</button>
+      <div className="panel-h"><div><div className="eyebrow">Step 1</div><h2 id="job-h">Separate stems</h2></div>
+        {busy && j && <span className="chip ok"><span className="dot" />{j.stage}</span>}</div>
+      <div className="modes">
+        <button className="mode" disabled={busy} onClick={() => start.mutate({ mode: "quick2" })}><strong>Quick 2</strong><span>Vocals + accompaniment</span></button>
+        <button className="mode" disabled={busy} onClick={() => start.mutate({ mode: "quick4" })}><strong>Quick 4</strong><span>Vocals, drums, bass, other</span></button>
+        <button className="mode" disabled title="Experimental, not benchmarked. Enable with ENABLE_QUICK6=true in .env"><strong>Quick 6</strong><span>Off until benchmarked</span></button>
+        <button className="mode hl" disabled={busy} onClick={() => start.mutate({ mode: "adaptive" })}><strong>Adaptive</strong><span>Discover instruments, extract what models support</span></button>
       </div>
-      <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (query.trim()) start.mutate({ mode: "custom", q: query.trim() }); }}>
+      <form className="row" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); if (query.trim()) start.mutate({ mode: "custom", q: query.trim() }); }}>
         <label htmlFor="q" className="muted">Custom extraction</label>
-        <input id="q" type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder='e.g. "vocals", "drum kit", "tabla"' className="grow" disabled={!hasBase || busy} />
+        <input id="q" type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder='e.g. "tabla", "acoustic guitar"' className="grow" disabled={!hasBase || busy} style={{ minWidth: 180 }} />
         <button className="btn" disabled={!hasBase || busy || !query.trim()}>Extract</button>
       </form>
-      {!hasBase && <p className="muted">Run a separation first; custom extractions are added to an existing project.</p>}
+      {!hasBase && <p className="muted" style={{ marginBottom: 0 }}>Run a separation first. Custom extractions are added to an existing project.</p>}
       {err && <p className="err" role="alert">{err}</p>}
       {busy && j && (
-        <div style={{ marginTop: 12 }} aria-live="polite">
-          <div className="row"><strong>{j.type}</strong><span className="badge">{j.stage}</span>
+        <div style={{ marginTop: 16 }} aria-live="polite">
+          <div className="row" style={{ marginBottom: 8 }}><strong>{j.type}</strong>
             {j.progress?.completed_units != null && <span className="muted">window {j.progress.completed_units}/{j.progress.total_units}</span>}
-            <span className="grow" /><button className="btn" onClick={() => cancel.mutate()} disabled={j.cancel_requested}>{j.cancel_requested ? "Cancelling..." : "Cancel"}</button></div>
+            <span className="grow" /><button className="btn sm" onClick={() => cancel.mutate()} disabled={j.cancel_requested}>{j.cancel_requested ? "Cancelling..." : "Cancel"}</button></div>
           <div className="progress" role="progressbar" aria-valuenow={Math.round((frac ?? STAGES.indexOf(j.stage) / 5) * 100)} aria-valuemin={0} aria-valuemax={100}>
             <div style={{ width: `${Math.round((frac ?? Math.max(0.05, STAGES.indexOf(j.stage) / 5)) * 100)}%` }} /></div>
         </div>)}

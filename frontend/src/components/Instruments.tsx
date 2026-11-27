@@ -1,19 +1,22 @@
 import type { Candidate } from "../types/api";
-const note: Record<string, string> = { extracted: "extracted", unsupported: "detected, not extracted (no model installed)", failed: "extraction failed", not_started: "not extracted" };
+const note: Record<string, string> = { extracted: "Extracted", unsupported: "Detected, not extracted (no model)", failed: "Extraction failed", not_started: "Not extracted" };
 export default function Instruments({ cands }: { cands: Candidate[] }) {
   const shown = cands.filter((c) => c.status !== "rejected");
   if (!cands.length) return <p className="muted">No discovery was run on this version. Use Adaptive to discover instruments.</p>;
   return (
     <div>
-      <p className="muted">Scores are raw model evidence (CLAP cosine similarity / AudioSet tag score), not probabilities, and are not calibrated. "Detected" is a heuristic.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Scores are raw model evidence (CLAP similarity, AudioSet tag score), not probabilities, and are not calibrated. "Detected" is a heuristic.</p>
       {shown.length === 0 && <p>No reliable instrument candidates. The audio is left as Unknown / residual.</p>}
-      <table><thead><tr><th>Instrument</th><th>Status</th><th>Similarity</th><th>AudioSet tag</th><th>Time spans</th><th>Extraction</th></tr></thead><tbody>
-        {shown.map((c) => (<tr key={c.candidate_id}>
-          <td>{c.label} <span className="muted">({c.family})</span></td>
-          <td><span className={`badge ${c.status === "detected" ? "ok" : "warn"}`}>{c.status}</span></td>
-          <td>{c.score.toFixed(3)}</td><td>{c.evidence.ast_max?.toFixed(2) ?? "-"}</td>
-          <td className="muted">{c.intervals_ms.slice(0, 3).map(([a, b]) => `${(a / 1000).toFixed(0)}-${(b / 1000).toFixed(0)}s`).join(", ")}{c.intervals_ms.length > 3 ? " ..." : ""}</td>
-          <td title={c.extract_note ?? ""}>{note[c.extract_status] ?? c.extract_status}</td></tr>))}
-      </tbody></table>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {shown.map((c) => (
+          <div key={c.candidate_id} className="chordcell" style={{ padding: 12 }}>
+            <div className="row"><strong>{c.label}</strong><span className="strip-sub">{c.family}</span><span className="grow" />
+              <span className={`chip ${c.status === "detected" ? "ok" : "warn"}`}>{c.status}</span></div>
+            <div className="strip-sub" style={{ marginTop: 4 }}>
+              similarity {c.score.toFixed(3)} &middot; AST {c.evidence.ast_max?.toFixed(2) ?? "-"}
+              {c.intervals_ms.length ? ` · ${c.intervals_ms.slice(0, 3).map(([a, b]) => `${(a / 1000).toFixed(0)}-${(b / 1000).toFixed(0)}s`).join(", ")}${c.intervals_ms.length > 3 ? " ..." : ""}` : ""}</div>
+            <div style={{ marginTop: 4 }} title={c.extract_note ?? ""}>{note[c.extract_status] ?? c.extract_status}</div>
+          </div>))}
+      </div>
     </div>);
 }
