@@ -26,5 +26,5 @@ Run "install Python requirements" { .\.venv\Scripts\python -m pip install -r "$e
 Push-Location frontend; Run "npm ci" { npm ci }; Run "frontend build" { npm run build }; Pop-Location
 Copy-Item -Force .env.example .env -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force data | Out-Null
-Run "database migration" { .\.venv\Scripts\alembic upgrade head }
+Run "database migration" { Push-Location backend; try { ..\.venv\Scripts\python -m app.migrate } finally { Pop-Location } }
 Write-Host "Setup done. Run: .\scripts\run.ps1  (first run downloads ~1.6 GB of model weights)"

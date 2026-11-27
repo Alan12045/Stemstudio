@@ -32,13 +32,8 @@ async def lifespan(app):
 def _migrate():
     """Bring the local SQLite database to the latest schema on start (safe to run repeatedly)."""
     if not settings.database_url.startswith("sqlite"): return
-    ini = ROOT / "alembic.ini"
-    if ini.exists():
-        from alembic.config import Config
-        from alembic import command
-        cfg = Config(str(ini)); cfg.set_main_option("script_location", str(ROOT / "migrations")); command.upgrade(cfg, "head")
-    else:
-        Base.metadata.create_all(engine)
+    from . import migrate
+    migrate.run(engine)
 
 
 def _has_alembic() -> bool:
