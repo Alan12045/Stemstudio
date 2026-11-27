@@ -8,7 +8,7 @@ export default function Waveform({ peaks, color, duration, position, loop, onSee
       const w = c.clientWidth * devicePixelRatio, h = c.clientHeight * devicePixelRatio;
       if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
       g.clearRect(0, 0, w, h);
-      if (loop && duration) { g.fillStyle = "rgba(167,139,250,.18)"; g.fillRect((loop.a / duration) * w, 0, ((loop.b - loop.a) / duration) * w, h); }
+      if (loop && duration) { g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect((loop.a / duration) * w, 0, ((loop.b - loop.a) / duration) * w, h); }
       g.fillStyle = color; const n = peaks.length || 1;
       for (let x = 0; x < w; x++) { const v = peaks[Math.floor((x / w) * n)] ?? 0; const bh = Math.max(1, v * h * 0.95); g.fillRect(x, (h - bh) / 2, 1, bh); }
       g.fillStyle = "#fff"; g.fillRect((position() / (duration || 1)) * w, 0, 2, h);
