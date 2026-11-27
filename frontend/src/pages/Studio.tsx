@@ -25,6 +25,8 @@ export default function Studio() {
   const [loop, setLoop] = useState<{ a: number; b: number } | null>(null);
   const [tab, setTab] = useState<"instruments" | "analysis" | "info">("instruments");
   const [exp, setExp] = useState<string>(""); const [bits, setBits] = useState("24"); const [tempo, setTempo] = useState(1); const [semis, setSemis] = useState(0); const [metExport, setMetExport] = useState(false);
+  const [liveTempo, setLiveTempo] = useState(1); const [livePitch, setLivePitch] = useState(0); const [liveErr, setLiveErr] = useState("");
+  const applyLive = async (t: number, p: number) => { setLiveTempo(t); setLivePitch(p); try { await engine.current?.setTempoPitch(t, p); setLiveErr(""); } catch (e) { setLiveErr((e as Error).message); } };
   const [metOn, setMetOn] = useState(false); const [countIn, setCountIn] = useState(false); const [anaBusy, setAnaBusy] = useState(false); const [saveErr, setSaveErr] = useState("");
 
   // build the audio engine whenever a (new) version is ready; do not auto-play
@@ -92,7 +94,7 @@ export default function Studio() {
                   <label className="muted" style={{ fontSize: 12 }}>Gain {t.gain.toFixed(2)}<input type="range" min={0} max={2} step={0.01} value={t.gain} onChange={(e) => setTrack(s.id, { gain: +e.target.value })} aria-label={`Gain ${s.label}`} /></label>
                   <label className="muted" style={{ fontSize: 12 }}>Pan {t.pan.toFixed(2)}<input type="range" min={-1} max={1} step={0.01} value={t.pan} onChange={(e) => setTrack(s.id, { pan: +e.target.value })} aria-label={`Pan ${s.label}`} /></label>
                 </div>
-                <Waveform peaks={s.peaks} color={COLORS[i % COLORS.length]} duration={dur} position={position} loop={loop} onSeek={(x) => engine.current?.seek(x)} />
+                <Waveform peaks={s.peaks} color={COLORS[i % COLORS.length]} duration={dur} position={position} loop={loop} scale={1 / liveTempo} onSeek={(x) => engine.current?.seek(x)} />
               </div>); })}
             {mix && <label className="row" style={{ marginTop: 12 }}><span className="muted">Master {mix.master_gain.toFixed(2)}</span><input type="range" min={0} max={2} step={0.01} value={mix.master_gain} onChange={(e) => setMaster(+e.target.value)} aria-label="Master gain" style={{ maxWidth: 240 }} /></label>}
           </section>)}
@@ -103,7 +105,7 @@ export default function Studio() {
               <button role="tab" aria-selected={tab === "info"} className="btn" onClick={() => setTab("info")}>Details</button></div>
             {tab === "instruments" ? <Instruments cands={version.data.candidates} /> : tab === "analysis" ? (
               <AnalysisPanel pid={id} vid={version.data.id} a={version.data.analysis} pos={position()} onSeek={(t) => engine.current?.seek(t)} canRun={!p?.active_job} running={anaBusy || !!p?.active_job}
-                onRun={async () => { setAnaBusy(true); try { await api.startJob(id, "analysis"); qc.invalidateQueries({ queryKey: ["project", id] }); } catch (e) { alert((e as Error).message); } finally { setAnaBusy(false); } }} />
+                tempo={liveTempo} semis={livePitch} dur={dur} position={position} onRun={async () => { setAnaBusy(true); try { await api.startJob(id, "analysis"); qc.invalidateQueries({ queryKey: ["project", id] }); } catch (e) { alert((e as Error).message); } finally { setAnaBusy(false); } }} />
             ) : (
               <div><p className="muted">Mode: {version.data.mode}. Sum of stems + residual vs original: relative RMS error {version.data.model_config.consistency?.relative_rms_error?.toExponential(2) ?? "n/a"} ({version.data.model_config.consistency?.pass ? "pass" : "fail"}; gate 1e-5).</p>
                 <p className="muted">Chords, lyrics, BPM and key detection are not part of this build.</p></div>)}
@@ -112,9 +114,13 @@ export default function Studio() {
       {version.data && (
         <div className="transport" role="toolbar" aria-label="Transport">
           <button className="btn primary" onClick={toggle} disabled={!loaded} aria-label={playing ? "Pause" : "Play"}>{playing ? "Pause" : "Play"}</button>
-          <span aria-live="off">{fmt(position())} / {fmt(dur)}</span>
+          <span aria-live="off">{fmt(position() / liveTempo)} / {fmt(dur / liveTempo)}{liveTempo !== 1 ? ` (${liveTempo.toFixed(2)}x)` : ""}</span>
           <input type="range" min={0} max={dur} step={0.01} value={position()} onChange={(e) => engine.current?.seek(+e.target.value)} className="grow" aria-label="Seek" style={{ minWidth: 160 }} />
           <button className="btn" disabled={!loaded} onClick={() => { const a = position(); const l = { a, b: Math.min(dur, a + 8) }; setLoop(l); engine.current?.setLoop(l); }}>Loop 8 s from here</button>
+          <label className="muted">Speed <input type="range" min={0.5} max={2} step={0.05} value={liveTempo} onChange={(e) => applyLive(+e.target.value, livePitch)} style={{ width: 110 }} aria-label="Live playback speed, pitch preserved" /> {liveTempo.toFixed(2)}x{liveTempo > 1.5 || liveTempo < 0.7 ? <span className="warn" title="Quality drops outside 0.7x to 1.5x"> !</span> : null}</label>
+          <label className="muted">Pitch <button className="btn" aria-label="Pitch down one semitone" onClick={() => applyLive(liveTempo, Math.max(-12, livePitch - 1))}>-</button> {livePitch > 0 ? "+" : ""}{livePitch} st <button className="btn" aria-label="Pitch up one semitone" onClick={() => applyLive(liveTempo, Math.min(12, livePitch + 1))}>+</button></label>
+          <button className="btn" onClick={() => applyLive(1, 0)} disabled={liveTempo === 1 && livePitch === 0}>Reset</button>
+          {liveErr && <span className="err" role="alert">{liveErr}</span>}
           <label className="muted"><input type="checkbox" checked={metOn} onChange={(e) => setMetOn(e.target.checked)} disabled={!version.data.analysis} /> Metronome</label>
           <label className="muted"><input type="checkbox" checked={countIn} onChange={(e) => setCountIn(e.target.checked)} disabled={!version.data.analysis} /> 4-beat count-in</label>
           <button className="btn" disabled={!loop} onClick={() => { setLoop(null); engine.current?.setLoop(null); }}>Clear loop</button>
