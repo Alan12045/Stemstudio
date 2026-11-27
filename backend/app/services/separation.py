@@ -74,8 +74,12 @@ class DemucsAdapter:
 
 
 class AudioSepAdapter:
-    """Optional open-vocabulary text-queried separator (AudioSep). Not bundled. Reports unavailable until
-    AUDIOSEP_DIR points to a working checkout + checkpoint (see docs/OPEN_VOCAB.md)."""
+    """Optional open-vocabulary text-queried separator (AudioSep). Not bundled. Available only when AUDIOSEP_DIR points to a
+    checkout that has both checkpoints, and AUDIOSEP_PYTHON (or the app's Python) can run it. See docs/OPEN_VOCAB.md.
+    UNTESTED in the build sandbox: it could not hold the model in memory."""
+    RUN = ROOT / "model_envs" / "audiosep" / "run.py"
+    CKPTS = ("checkpoint/audiosep_base_4M_steps.ckpt", "checkpoint/music_speech_audioset_epoch_15_esc_89.98.pt")
+
     def capabilities(self):
         return {"labels": "open-vocabulary", "prompt_types": ["text"], "sample_rate": 32000, "channels": 1}
 
@@ -83,10 +87,43 @@ class AudioSepAdapter:
         d = settings.audiosep_dir
         if not d or not Path(d).exists():
             return {"available": False, "error": "AudioSep not installed (AUDIOSEP_DIR unset)"}
-        return {"available": (Path(d) / "run_audiosep.py").exists(), "device": settings.device}
+        missing = [c for c in self.CKPTS if not (Path(d) / c).exists()] + ([] if (Path(d) / "pipeline.py").exists() else ["pipeline.py"])
+        if missing:
+            return {"available": False, "error": "AudioSep folder is incomplete, missing: " + ", ".join(missing)}
+        return {"available": True, "device": settings.device, "untested_by_authors": True}
 
-    def run(self, *a, **k):
-        raise SeparationError("MODEL_UNAVAILABLE", "Open-vocabulary separator is not available", retryable=False)
+    def run(self, input_wav: Path, query: str, output_wav: Path, beat=lambda: None, should_cancel=lambda: False) -> dict:
+        py = settings.audiosep_python or sys.executable
+        cmd = [py, str(self.RUN), "--repo", str(settings.audiosep_dir), "--input", str(input_wav), "--output", str(output_wav),
+               "--query", query, "--device", settings.device]
+        if settings.demucs_threads: cmd += ["--threads", str(settings.demucs_threads)]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        import threading, queue
+        q: "queue.Queue[str|None]" = queue.Queue(); errbuf: list[str] = []
+        threading.Thread(target=lambda: ([q.put(l) for l in proc.stdout], q.put(None)), daemon=True).start()
+        threading.Thread(target=lambda: errbuf.extend(proc.stderr), daemon=True).start()
+        done = None
+        while True:
+            if should_cancel():
+                proc.terminate(); proc.wait(10); raise Cancelled()
+            beat()
+            try:
+                line = q.get(timeout=2)
+            except queue.Empty:
+                continue
+            if line is None:
+                break
+            try:
+                m = json.loads(line)
+            except Exception:
+                continue
+            if "done" in m: done = m["done"]
+        rc = proc.wait()
+        if rc != 0 or not done:
+            tail = "".join(errbuf)[-400:]
+            oom = rc in (-9, 137) or "out of memory" in tail.lower() or "memoryerror" in tail.lower()
+            raise SeparationError("OUT_OF_MEMORY" if oom else "SEPARATION_FAILED", f"audiosep exit {rc}: {tail}", retryable=oom)
+        return done
 
 
 demucs = DemucsAdapter()

@@ -241,6 +241,28 @@ def _quick(ctx, db, job, ver, mix, n, mix_asset, mode, tmp):
     _finalize(ctx, db, job, ver, mix, n, active, run.id, False, [f"fixed {mode} stems from {model}"])
 
 
+CLASSICAL = {"tabla", "dholak", "mridangam", "sitar", "veena", "tanpura", "sarod", "santoor", "harmonium", "bansuri flute", "shehnai"}
+AUDIOSEP_NOTE = "Extracted by AudioSep (text-queried, experimental). Verify by ear; it can leak other instruments."
+
+
+def _audiosep_extract(ctx, src, query, tmp):
+    """Run AudioSep on `src` (2 x n, 44.1 kHz) with a text query. Returns (target 2 x n, rms ratio target/src)."""
+    import librosa
+    ip, op = Path(tmp) / f"as-in-{uuid.uuid4()}.wav", Path(tmp) / f"as-out-{uuid.uuid4()}.wav"
+    audio.write(ip, src)
+    audiosep.run(ip, query, op, beat=lambda: ctx.beat("separating", {"query": query}), should_cancel=ctx.cancelled)
+    import soundfile as sf
+    y, sr = sf.read(str(op), dtype="float32", always_2d=True)
+    y = librosa.resample(y.mean(1), orig_sr=sr, target_sr=audio.SR)
+    n = src.shape[1]; y = np.pad(y, (0, max(0, n - len(y))))[:n]
+    t = np.stack([y, y]).astype(np.float32)
+    ratio = validation.rms(t) / max(validation.rms(src), 1e-9)
+    for f in (ip, op):
+        try: f.unlink()
+        except OSError: pass
+    return t, float(ratio)
+
+
 def _adaptive(ctx, db, job, ver, mix, n, mix_asset, tmp, req):
     ctx.beat("detecting", {"fraction": 0.0})
     def prog(i, tot): ctx.beat("detecting", {"completed_units": i, "total_units": tot})
@@ -281,7 +303,11 @@ def _adaptive(ctx, db, job, ver, mix, n, mix_asset, tmp, req):
     # 2) other candidates: open-vocab extraction from the 'other' stem (hierarchical refinement), if available
     queue = [c for c in cands if rows[c["label"]].status == "detected" and c["label"] not in fam_map and c["label"] not in ("choir",)][: settings.auto_extract_limit]
     health = audiosep.health()
-    for c in queue:
+    forced = []
+    if settings.classical_auto and health["available"]:   # Alan's standing request: always try classical instruments, even when discovery is only "uncertain"
+        forced = sorted([c for c in cands if c["label"] in CLASSICAL and rows[c["label"]].status == "uncertain"], key=lambda c: -c["score"])[: settings.classical_auto_limit]
+    work = other.copy(); extracted = []
+    for c in queue + forced:
         row = rows[c["label"]]
         if not health["available"]:
             row.extract_status = "unsupported"
@@ -289,11 +315,19 @@ def _adaptive(ctx, db, job, ver, mix, n, mix_asset, tmp, req):
             continue
         try:
             ctx.beat("separating", {"query": c["label"]})
-            raise SeparationError("MODEL_UNAVAILABLE", "AudioSep path not wired in this build")
+            tgt, ratio = _audiosep_extract(ctx, work, c["label"], tmp)
+            row.evidence = {**row.evidence, "audiosep_rms_ratio": round(ratio, 4)}
+            if ratio < 0.02:
+                row.extract_status = "failed"; row.extract_note = f"AudioSep returned near-silence for '{c['label']}' (RMS ratio {ratio:.3f}); nothing published."; partial = True; continue
+            warn = [AUDIOSEP_NOTE] + (["Discovery was only 'uncertain' for this instrument; extraction was attempted because classical instruments are always tried."] if c in forced else [])
+            st = _store_stem(db, ver, c["label"].title(), c["family"], "active", tgt, run.id, n, cand_id=row.id, extra_warn=warn)
+            active[st.id] = tgt; work = work - tgt; extracted.append(c["label"]); row.extract_status = "extracted"
         except SeparationError as ex:
-            row.extract_status = "failed"; row.extract_note = ex.message; partial = True
+            row.extract_status = "failed"; row.extract_note = ex.message[:300]; partial = True
+    other = work
+    pending = [c["label"] for c in queue if rows[c["label"]].extract_status != "extracted"]
     st = _store_stem(db, ver, DISPLAY["other"], "quick:other", "active", other, run.id, n,
-                     extra_warn=[f"contains {', '.join(c['label'] for c in queue)} (detected, not separately extracted)"] if queue else None)
+                     extra_warn=([f"contains {', '.join(pending)} (detected, not separately extracted)"] if pending else []) + ([f"remainder after AudioSep removed: {', '.join(extracted)}"] if extracted else []) or None)
     active[st.id] = other
     if any(rows[c["label"]].extract_status in ("unsupported", "failed") for c in queue):
         partial = True
@@ -321,7 +355,19 @@ def _custom(ctx, db, job, ver, parent, mix, n, mix_asset, tmp, req):
     h = audiosep.health()
     if not h["available"]:
         raise SeparationError("MODEL_UNAVAILABLE", f"No approved separator can extract '{q}' on this install (open-vocabulary model not installed).", retryable=False)
-    audiosep.run()
+    # open-vocabulary custom query on the parent's "other"/remainder material, falling back to the full mixture
+    src_stem = next((st for st in db.scalars(select(Stem).where(Stem.version_id == parent.id)) if st.family in ("quick:other", "remainder")), None) if parent else None
+    src = audio.read(asset_path(db.get(Asset, src_stem.asset_id))) if src_stem else mix
+    ctx.beat("separating", {"query": q})
+    tgt, ratio = _audiosep_extract(ctx, src, q, tmp)
+    if ratio < 0.02:
+        raise SeparationError("NO_SIGNAL", f"AudioSep found almost nothing for '{q}' (RMS ratio {ratio:.3f}); nothing published.", retryable=False)
+    st = _store_stem(db, ver, q.title(), "open-vocab", "active", tgt, None, n, extra_warn=[AUDIOSEP_NOTE])
+    active = {st.id: tgt}
+    rem = validation.residual_of(mix, [tgt])
+    st2 = _store_stem(db, ver, "Everything else", "remainder", "active", rem, None, n)
+    active[st2.id] = rem
+    _finalize(ctx, db, job, ver, mix, n, active, None, False, [f"custom query '{q}' extracted by AudioSep from {'the parent remainder stem' if src_stem else 'the full mixture'}"])
 
 
 def _analysis(ctx, db, job, ver, mix):
