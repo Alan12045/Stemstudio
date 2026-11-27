@@ -1,0 +1,44 @@
+{
+ "models": {
+  "demucs/htdemucs": {
+   "role": "quick4",
+   "stems": [
+    "drums",
+    "bass",
+    "other",
+    "vocals"
+   ],
+   "license": "MIT (code); weights per facebookresearch/demucs repo",
+   "source": "https://github.com/facebookresearch/demucs"
+  },
+  "demucs/htdemucs_6s": {
+   "role": "quick6",
+   "stems": [
+    "drums",
+    "bass",
+    "other",
+    "vocals",
+    "guitar",
+    "piano"
+   ],
+   "experimental": true,
+   "license": "MIT (code); weights per repo"
+  },
+  "ast/audioset": {
+   "role": "tagging",
+   "hf": "MIT/ast-finetuned-audioset-10-10-0.4593",
+   "license": "BSD-3-Clause (checkpoint on Hugging Face)"
+  },
+  "clap/htsat-unfused": {
+   "role": "text-audio-similarity",
+   "hf": "laion/clap-htsat-unfused",
+   "license": "Apache-2.0 (per model card; verify)"
+  },
+  "audiosep/base": {
+   "role": "open_vocab_extraction",
+   "optional": true,
+   "source": "https://github.com/Audio-AGI/AudioSep",
+   "note": "NOT installed by default; see docs/OPEN_VOCAB.md"
+  }
+ }
+}
