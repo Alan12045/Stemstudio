@@ -10,7 +10,7 @@ import AnalysisPanel from "../components/AnalysisPanel";
 import Waveform from "../components/Waveform";
 import type { Stem } from "../types/api";
 
-const COLORS = ["#A78BFA", "#60A5FA", "#34D399", "#FBBF24", "#F472B6", "#22D3EE", "#FB923C", "#C084FC"];
+const COLORS = ["#E5E7EB", "#60A5FA", "#34D399", "#FBBF24", "#F472B6", "#22D3EE", "#FB923C", "#A3E635"];
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 export default function Studio() {

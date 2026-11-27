@@ -34,7 +34,7 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
       <p className="muted">Estimated per beat from the mixture. Click a chord to jump to it; change the label if it is wrong. "N" means no clear chord.</p>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", maxHeight: 220, overflowY: "auto" }}>
         {a.chords.map((c, i) => (
-          <div key={i} style={{ border: `1px solid ${i === cur ? "var(--accent)" : "var(--border)"}`, borderRadius: 6, padding: 4, background: i === cur ? "rgba(167,139,250,.2)" : "transparent" }}>
+          <div key={i} style={{ border: `1px solid ${i === cur ? "var(--accent)" : "var(--border)"}`, borderRadius: 6, padding: 4, background: i === cur ? "rgba(255,255,255,.18)" : "transparent" }}>
             <button className="btn" style={{ width: "100%", padding: 2 }} onClick={() => onSeek(c.start_s)} aria-label={`Jump to ${c.chord} at ${c.start_s.toFixed(1)} seconds`}>{c.start_s.toFixed(1)}s</button>
             <select value={c.chord} aria-label={`Chord at ${c.start_s.toFixed(1)} seconds`} style={{ width: "100%", background: "var(--bg)" }} onChange={(e) => save.mutate({ chords: a.chords.map((x, k) => k === i ? { ...x, chord: e.target.value, confidence: 1 } : x) })}>
               {CHORDS.map((n) => <option key={n}>{n}</option>)}</select>
