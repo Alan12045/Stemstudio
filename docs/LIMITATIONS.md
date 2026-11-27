@@ -18,3 +18,9 @@ Not verified: Windows setup scripts (written, never run on Windows), browser pla
 - **Quick 6** is disabled unless ENABLE_QUICK6=true: it has no benchmark yet.
 - **Lyrics** are not implemented. **AudioSep** adapter is not yet built; unextracted open-vocabulary instruments remain "detected, not extracted".
 - Studio page has not been verified with a browser screenshot on a populated project; only the library page was.
+
+## Live tempo and pitch (feature/live-tempo-pitch)
+- Playback speed 0.5-2.0x and pitch -12..+12 semitones use SoundTouch (MPL-2.0) per stem in AudioWorklets. CPU cost grows with the number of stems; quality drops outside about 0.7x to 1.5x.
+- Offline test (headless Chrome, synthetic tones, 4 stems): rendered lengths matched the expected length exactly, and the four stems were bit-identical, so no drift between stems. Pitch was measured with a crude zero-crossing estimate and landed within about 3% of target; this is not a perceptual or accuracy benchmark.
+- Metronome clicks do not account for SoundTouch's processing latency (tens of ms).
+- Not yet tried on Alan's machine or with real stems in a populated Studio page; timeline scaling was verified only on a synthetic test page.

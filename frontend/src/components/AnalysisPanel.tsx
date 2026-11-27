@@ -2,11 +2,13 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Analysis } from "../types/api";
+import ChordStrip from "./ChordStrip";
+import { transposeChord, transposeKey } from "../audio/music";
 
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const CHORDS = ["N", ...NOTES, ...NOTES.map((n) => n + "m")];
 
-export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, running, onRun }: { pid: string; vid: string; a: Analysis | null; pos: number; onSeek: (t: number) => void; canRun: boolean; running: boolean; onRun: () => void }) {
+export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, running, onRun, tempo = 1, semis = 0, dur = 0, position }: { pid: string; vid: string; a: Analysis | null; pos: number; onSeek: (t: number) => void; canRun: boolean; running: boolean; onRun: () => void; tempo?: number; semis?: number; dur?: number; position?: () => number }) {
   const qc = useQueryClient(); const [err, setErr] = useState(""); const [bpm, setBpm] = useState("");
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.patchAnalysis(pid, vid, { expected_revision: a?.revision ?? 0, ...body }),
@@ -19,6 +21,8 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
   const cur = a.chords.findIndex((c) => pos >= c.start_s && pos < c.end_s);
   return (
     <div>
+      {(tempo !== 1 || semis !== 0) && a.bpm && <p className="ok" aria-live="polite">Live: {(a.bpm * tempo).toFixed(1)} BPM{semis ? `, key ${a.key ? transposeKey(a.key.label, semis) : "?"} (${semis > 0 ? "+" : ""}${semis} st)` : ""}. Values below are the original song.</p>}
+      {position && <ChordStrip chords={a.chords} dur={dur} tempo={tempo} semis={semis} position={position} onSeek={onSeek} />}
       <div className="row" style={{ marginBottom: 12 }}>
         <label>BPM {man("bpm")} <input type="text" inputMode="decimal" style={{ width: 80 }} value={bpm || (a.bpm ?? "")} onChange={(e) => setBpm(e.target.value)}
           onBlur={() => { const v = parseFloat(bpm); if (bpm && v > 20 && v < 400 && v !== a.bpm) save.mutate({ bpm: v }); setBpm(""); }} aria-label="Tempo in BPM" /></label>
