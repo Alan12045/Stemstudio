@@ -3,7 +3,7 @@ Windows: 8 s with 4 s hop. Scores are NOT probabilities: CLAP is cosine similari
 Status thresholds are proposed defaults (uncalibrated) and are reported as such."""
 import json, threading
 import numpy as np
-from ..config import settings
+from ..config import settings, ROOT
 
 _lock = threading.Lock()
 _models = {}
@@ -65,10 +65,20 @@ def _merge(ivs, gap=1000):
     return out
 
 
+def thresholds() -> dict:
+    """Status thresholds. Defaults live in configs/discovery_thresholds.json; scripts/calibrate_discovery.py can propose new values."""
+    base = {"ast_detect": 0.40, "ast_uncertain": 0.15, "ast_with_clap": 0.10, "z_detect": 2.0, "z_uncertain": 1.5, "clap_rank_max": 5, "calibrated": False}
+    f = ROOT / "configs" / "discovery_thresholds.json"
+    if f.exists():
+        try: base.update(json.loads(f.read_text()))
+        except Exception: pass
+    return base
+
+
 def detect(mono_44k: np.ndarray, progress=None, should_cancel=lambda: False) -> list[dict]:
     """mono_44k: float32 mono at 44.1 kHz. Returns candidates (all statuses) with evidence."""
     import torch, librosa
-    M = _load(); tax = taxonomy()
+    M = _load(); tax = taxonomy(); T = thresholds()
     y16 = librosa.resample(mono_44k, orig_sr=44100, target_sr=16000)
     y48 = librosa.resample(mono_44k, orig_sr=44100, target_sr=48000)
     w16 = _windows(len(y16), 16000); w48 = _windows(len(y48), 48000)
@@ -100,9 +110,9 @@ def detect(mono_44k: np.ndarray, progress=None, should_cancel=lambda: False) -> 
         ast_max = float(ast_win[:, idx].max()) if idx else 0.0
         ast_wmax = ast_win[:, idx].max(axis=1) if idx else np.zeros(n)
         rank = ranked.index(k) + 1
-        if ast_max >= 0.40 or (z >= 2.0 and rank <= 5 and ast_max >= 0.10):
+        if ast_max >= T["ast_detect"] or (z >= T["z_detect"] and rank <= T["clap_rank_max"] and ast_max >= T["ast_with_clap"]):
             status = "detected"
-        elif ast_max >= 0.15 or z >= 1.5:
+        elif ast_max >= T["ast_uncertain"] or z >= T["z_uncertain"]:
             status = "uncertain"
         else:
             status = "rejected"
@@ -116,7 +126,7 @@ def detect(mono_44k: np.ndarray, progress=None, should_cancel=lambda: False) -> 
                     "intervals_ms": _merge(ivs),
                     "evidence": {"clap_p90": round(p90, 4), "clap_mean": round(mean, 4), "clap_rank": rank,
                                  "clap_robust_z": round(z, 2), "ast_max": round(ast_max, 4),
-                                 "windows": n, "thresholds": "proposed defaults, uncalibrated"},
+                                 "windows": n, "thresholds": ("calibrated: " + str(T.get("calibration_note", ""))) if T.get("calibrated") else "proposed defaults, uncalibrated"},
                     "quick_stem": e.get("quick_stem")})
     out.sort(key=lambda d: ({"detected": 0, "uncertain": 1, "rejected": 2}[d["status"]], -d["score"]))
     return out
