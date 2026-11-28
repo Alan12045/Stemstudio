@@ -22,7 +22,17 @@ export default function Tuner({ onClose, notation, saPc }: { onClose: () => void
     void ctx.current?.close().catch(() => undefined); ctx.current = null; setRead(null);
   }, []);
   useEffect(() => stop, [stop]);
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const dlg = useRef<HTMLDivElement>(null);
+  useEffect(() => {   // modal behaviour: focus moves in, Tab stays inside, Escape closes, focus returns to the opener
+    const opener = document.activeElement as HTMLElement | null; const els = () => [...(dlg.current?.querySelectorAll<HTMLElement>("button:not(:disabled),input,select") ?? [])];
+    (dlg.current?.querySelector(".btn.primary") as HTMLElement | null)?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab") return; const f = els(); if (!f.length) return; const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); opener?.focus?.(); };
+  }, [onClose]);
 
   const start = async () => {
     stop(); setErr("");
@@ -53,8 +63,8 @@ export default function Tuner({ onClose, notation, saPc }: { onClose: () => void
   const ncol = !read ? "var(--faint)" : inTune ? "var(--accent)" : Math.abs(read.cents) <= 20 ? "var(--warn)" : "var(--err)";
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label="Tuner" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="row"><h2 style={{ margin: 0 }}>Tuner</h2><span className="grow" /><button className="btn sm ghost" onClick={onClose} aria-label="Close tuner">Close</button></div>
+      <div ref={dlg} className="modal" role="dialog" aria-labelledby="tuner-h" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="row"><h2 style={{ margin: 0 }} id="tuner-h">Tuner</h2><span className="grow" /><button className="btn sm ghost" onClick={onClose} aria-label="Close tuner">Close</button></div>
         {phase !== "listening" && (
           <div style={{ textAlign: "center", padding: "10px 0" }}>
             <p className="muted" style={{ marginTop: 0 }}>Play or sing one note near your microphone. Your browser will ask to use the microphone. Audio stays on this computer and is not recorded.</p>
@@ -64,7 +74,7 @@ export default function Tuner({ onClose, notation, saPc }: { onClose: () => void
           </div>)}
         {phase === "listening" && (
           <div style={{ textAlign: "center" }} aria-live="polite">
-            <div style={{ fontSize: 76, fontWeight: 750, lineHeight: 1.1, color: ncol, minHeight: 84 }}>{read ? noteName(read.pc, notation, saPc) : "\u2013"}<span style={{ fontSize: 24, opacity: .7 }}>{read ? read.octave : ""}</span></div>
+            <div aria-label={read ? `${noteName(read.pc, notation, saPc)}${read.octave}, ${read.cents} cents` : "No note"} style={{ fontSize: 76, fontWeight: 750, lineHeight: 1.1, color: ncol, minHeight: 84 }}>{read ? noteName(read.pc, notation, saPc) : "\u2013"}<span style={{ fontSize: 24, opacity: .7 }}>{read ? read.octave : ""}</span></div>
             <div className="muted" style={{ minHeight: 22 }}>{read ? `${read.freq.toFixed(1)} Hz${notation === "sargam" ? ` \u00b7 ${noteName(read.pc, "western", 0)}` : ""}` : "Listening... play a single note"}</div>
             <div role="meter" aria-label="Cents from nearest note" aria-valuemin={-50} aria-valuemax={50} aria-valuenow={read?.cents ?? 0} style={{ position: "relative", height: 46, margin: "14px 8px 6px", background: "var(--bg2)", border: "1px solid var(--border)", borderRadius: 12 }}>
               <div style={{ position: "absolute", left: "50%", top: 6, bottom: 6, width: 2, background: "var(--border2)" }} />

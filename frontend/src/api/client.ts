@@ -18,7 +18,7 @@ export const api = {
   upload: (file: File, title: string) => { const f = new FormData(); f.append("file", file); f.append("title", title); f.append("rights_confirmed", "true"); return req<Project>("/projects", { method: "POST", body: f }); },
   rename: (id: string, title: string) => req<Project>(`/projects/${id}`, json("PATCH", { title })),
   remove: (id: string) => req<void>(`/projects/${id}`, { method: "DELETE" }),
-  startJob: (id: string, mode: string, query?: string) => req<{ job_id: string; status: string }>(`/projects/${id}/jobs`, json("POST", { mode, query })),
+  startJob: (id: string, mode: string, query?: string, language?: string) => req<{ job_id: string; status: string }>(`/projects/${id}/jobs`, json("POST", { mode, query, language })),
   job: (id: string) => req<Job>(`/jobs/${id}`),
   cancel: (id: string) => req<Job>(`/jobs/${id}/cancel`, { method: "POST" }),
   version: (pid: string, vid = "current") => req<VersionData>(`/projects/${pid}/versions/${vid}`),
