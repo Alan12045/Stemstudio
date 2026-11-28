@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     demucs_disable_mkldnn: bool = False  # set true on low-RAM hosts
     heartbeat_stale_sec: int = 120
     auto_extract_limit: int = 12
+    whisper_model: str = "small"        # tiny | base | small | medium (lyrics). Bigger is slower and better.
     classical_auto: bool = True          # Alan's standing instruction: try classical Indian instruments on every Adaptive run (needs AudioSep)
     classical_auto_limit: int = 3
     enable_quick6: bool = False         # blueprint 16: Quick 6 only after its benchmark passes

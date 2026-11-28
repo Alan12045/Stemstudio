@@ -31,7 +31,8 @@ export default function Library() {
   return (
     <>
       <AppBar><span className="grow" /><span className="chip">Runs locally on this computer</span></AppBar>
-      <main>
+      <main id="main" tabIndex={-1}>
+        <h1 className="sr-only">Stem Studio library</h1>
         <section className="hero" aria-label="Upload">
           <div className={`drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]); }}>

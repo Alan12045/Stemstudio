@@ -126,5 +126,47 @@ class AudioSepAdapter:
         return done
 
 
+class LyricsAdapter:
+    """faster-whisper in a subprocess. The model downloads on first use (small is about 480 MB). Quality varies a lot by language."""
+    RUN = ROOT / "model_envs" / "whisper" / "run.py"
+
+    def health(self):
+        try:
+            import faster_whisper  # noqa
+        except Exception as ex:
+            return {"available": False, "error": "faster-whisper is not installed: " + str(ex)}
+        return {"available": True, "model": settings.whisper_model}
+
+    def run(self, wav: Path, language: str, beat=lambda: None, should_cancel=lambda: False) -> dict:
+        cmd = [sys.executable, str(self.RUN), "--input", str(wav), "--model", settings.whisper_model, "--cache", str(settings.model_cache / "whisper")]
+        if language: cmd += ["--language", language]
+        if settings.demucs_threads: cmd += ["--threads", str(settings.demucs_threads)]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        import threading, queue
+        q: "queue.Queue[str|None]" = queue.Queue(); errbuf: list[str] = []
+        threading.Thread(target=lambda: ([q.put(l) for l in proc.stdout], q.put(None)), daemon=True).start()
+        threading.Thread(target=lambda: errbuf.extend(proc.stderr), daemon=True).start()
+        done = None
+        while True:
+            if should_cancel():
+                proc.terminate(); proc.wait(10); raise Cancelled()
+            beat()
+            try:
+                line = q.get(timeout=2)
+            except queue.Empty:
+                continue
+            if line is None: break
+            try: m = json.loads(line)
+            except Exception: continue
+            if "done" in m: done = m["done"]
+        rc = proc.wait()
+        if rc != 0 or not done:
+            tail = "".join(errbuf)[-400:]
+            net = any(k in tail.lower() for k in ("connection", "offline", "resolve", "huggingface"))
+            raise SeparationError("MODEL_DOWNLOAD_FAILED" if net else "LYRICS_FAILED", f"lyrics model failed (exit {rc}): {tail}", retryable=net)
+        return done
+
+
 demucs = DemucsAdapter()
+lyrics_model = LyricsAdapter()
 audiosep = AudioSepAdapter()

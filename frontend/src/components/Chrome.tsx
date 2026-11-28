@@ -6,11 +6,14 @@ export const Logo = () => (
 );
 export function AppBar({ children, back }: { children?: ReactNode; back?: boolean }) {
   return (
+    <>
+    <a className="skip" href="#main">Skip to main content</a>
     <header className="appbar">
       <Link to="/" className="brand" aria-label="Stem Studio home"><Logo />Stem Studio</Link>
       {back && <span className="crumb" aria-hidden="true">/</span>}
       {children}
-    </header>);
+    </header>
+    </>);
 }
 export const PlayIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
 export const PauseIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>;

@@ -16,7 +16,7 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
     onSuccess: () => { setErr(""); qc.invalidateQueries({ queryKey: ["version", pid] }); },
     onError: (e: Error) => setErr(e.message),
   });
-  if (!a) return (<div><p className="muted" style={{ marginTop: 0 }}>No analysis yet for this version. Tempo, key and chords are estimated from the mixture (heuristics, accuracy not guaranteed).</p>
+  if (!a || (a.bpm === null && !a.chords.length && !a.key)) return (<div><p className="muted" style={{ marginTop: 0 }}>No analysis yet for this version. Tempo, key and chords are estimated from the mixture (heuristics, accuracy not guaranteed).</p>
     <button className="btn primary" disabled={!canRun || running} onClick={onRun}>{running ? "Analysing..." : "Analyse tempo, key and chords"}</button></div>);
   const man = (f: string) => a.manual_fields.includes(f) ? <span className="chip" title="Corrected by you; re-analysis will not overwrite it">edited</span> : null;
   const cur = a.chords.findIndex((c) => pos >= c.start_s && pos < c.end_s);
@@ -45,7 +45,7 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
           </div>
           {notes.length > 0 && <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 6 }} aria-label={`Scale notes of ${liveKey}`}>
             <span className="strip-sub">Scale notes</span>
-            {notes.map((n) => <span key={n.pc} className="chip" title={`${n.western} / ${n.sargam}`}><b style={{ color: "var(--text)" }}>{notation === "sargam" ? noteName(n.pc, "sargam", saPc) : n.western}</b><span style={{ opacity: .6 }}>{notation === "sargam" ? n.western : noteName(n.pc, "sargam", saPc)}</span></span>)}
+            {notes.map((n) => <span key={n.pc} className="chip" title={`${n.western} / ${n.sargam}`}><b style={{ color: "var(--text)" }}>{notation === "sargam" ? noteName(n.pc, "sargam", saPc) : n.western}</b><span style={{ color: "var(--muted)" }}>{notation === "sargam" ? n.western : noteName(n.pc, "sargam", saPc)}</span></span>)}
           </div>}
         </div>)}
 
@@ -73,6 +73,6 @@ export default function AnalysisPanel({ pid, vid, a, pos, onSeek, canRun, runnin
       {err && <p className="err" role="alert">{err}</p>}
       <p className="strip-sub" style={{ marginTop: 14 }}>{a.meta.method}. Values above come from the original song; your edits survive re-analysis.</p>
       {!a.meta?.sections?.length && <p className="strip-sub">{a.meta?.sections ? "No song sections: the track is under about 40 s or has too few beats." : "No song sections yet. Re-run the analysis to estimate them."}</p>}
-      <div className="row"><button className="btn sm" disabled={!canRun || running} onClick={onRun}>{running ? "Analysing..." : "Re-run analysis"}</button><span className="strip-sub">Lyrics are not available in this build.</span></div>
+      <div className="row"><button className="btn sm" disabled={!canRun || running} onClick={onRun}>{running ? "Analysing..." : "Re-run analysis"}</button></div>
     </div>);
 }

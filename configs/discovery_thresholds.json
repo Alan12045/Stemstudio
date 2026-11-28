@@ -1,0 +1,10 @@
+{
+  "ast_detect": 0.40,
+  "ast_uncertain": 0.15,
+  "ast_with_clap": 0.10,
+  "z_detect": 2.0,
+  "z_uncertain": 1.5,
+  "clap_rank_max": 5,
+  "calibrated": false,
+  "calibration_note": "Proposed defaults. Not calibrated on labelled data. Run scripts/calibrate_discovery.py with your own labelled clips to measure them."
+}

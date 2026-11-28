@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { viewOffset } from "../audio/music";
 /** Draws real peak data returned by the server. Tracks with no audio data get no waveform (never fabricated). */
-export default function Waveform({ peaks, color, duration, position, loop, onSeek, scale = 1 }: { peaks: number[]; color: string; duration: number; position: () => number; loop: { a: number; b: number } | null; onSeek: (t: number) => void; scale?: number }) {
+export default function Waveform({ peaks, color, duration, position, loop, onSeek, scale = 1, name = "track" }: { name?: string; peaks: number[]; color: string; duration: number; position: () => number; loop: { a: number; b: number } | null; onSeek: (t: number) => void; scale?: number }) {
   const ref = useRef<HTMLCanvasElement>(null); const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0; const c = ref.current!; const g = c.getContext("2d")!;
@@ -18,6 +18,6 @@ export default function Waveform({ peaks, color, duration, position, loop, onSee
     };
     draw(); return () => cancelAnimationFrame(raf);
   }, [peaks, color, duration, loop, position, scale]);
-  return <div ref={box} className="wavebox"><canvas ref={ref} className="wave" role="img" aria-label="Waveform. Click to seek." style={{ width: "100%" }}
+  return <div ref={box} className="wavebox"><canvas ref={ref} className="wave" role="img" aria-label={`${name} waveform. Click to seek, or use the Seek slider.`} style={{ width: "100%" }}
     onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onSeek(((e.clientX - r.left) / r.width) * duration); }} /></div>;
 }

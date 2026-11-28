@@ -10,7 +10,7 @@ from .config import settings
 from .db import SessionLocal
 from .models import Job, JobEvent, Project, Version, Candidate, Stem, Asset, ModelRun, Analysis, now
 from .services import audio, discovery, validation
-from .services.separation import demucs, audiosep, SeparationError, Cancelled
+from .services.separation import demucs, audiosep, lyrics_model, SeparationError, Cancelled
 
 log = logging.getLogger("worker")
 pool = ThreadPoolExecutor(max_workers=settings.worker_threads, thread_name_prefix="job")
@@ -161,6 +161,8 @@ def _pipeline(ctx: _Ctx):
                 _adaptive(ctx, db, job, ver, mix, n, mix_asset, tmp, req)
             elif mode == "analysis":
                 _analysis(ctx, db, job, ver, mix)
+            elif mode == "lyrics":
+                _lyrics(ctx, db, job, ver, tmp, req)
             elif mode == "custom":
                 _custom(ctx, db, job, ver, parent, mix, n, mix_asset, tmp, req)
             else:
@@ -382,5 +384,29 @@ def _analysis(ctx, db, job, ver, mix):
     if "key" not in man: a.key = res["key"]
     if "chords" not in man: a.chords = res["chords"]
     a.meta = {**(a.meta or {}), "sections": res["sections"], "sections_note": "Estimated from repetition and loudness. Names are guesses. Not available under about 40 s.", "method": res["method"], "bpm_note": res["bpm_note"], "analysed_at": now().isoformat()}
+    db.add(a); db.commit()
+    _finish(job.id, "completed", "completed", None, None, ctx)
+
+
+def _lyrics(ctx, db, job, ver, tmp, req):
+    """Transcribe the vocals stem of the current version with Whisper. Segments carry the model's own confidence; low-confidence lines are
+    flagged, never silently cleaned up. Corrected (manual) lyrics are never overwritten."""
+    stems = list(db.scalars(select(Stem).where(Stem.version_id == ver.id, Stem.role == "active")))
+    voc = next((s for s in stems if s.family == "quick:vocals"), None) or next((s for s in stems if "vocal" in f"{s.label} {s.family}".lower()), None)
+    if not voc:
+        raise SeparationError("NO_VOCALS_STEM", "This version has no vocals stem. Run Quick 2, Quick 4 or Adaptive first.", retryable=False)
+    h = lyrics_model.health()
+    if not h["available"]:
+        raise SeparationError("MODEL_UNAVAILABLE", h["error"], retryable=False)
+    ctx.beat("transcribing", {"model": settings.whisper_model})
+    res = lyrics_model.run(asset_path(db.get(Asset, voc.asset_id)), (req.get("language") or ""), beat=lambda: ctx.beat("transcribing", {"model": settings.whisper_model}), should_cancel=ctx.cancelled)
+    segs = res["segments"]
+    low = [s for s in segs if s["avg_logprob"] < -1.0 or s["no_speech_prob"] > 0.5]
+    for s in segs: s["low_confidence"] = s in low
+    a = db.get(Analysis, ver.id) or Analysis(version_id=ver.id)
+    if "lyrics" not in set(a.manual_fields or []): a.lyrics = segs
+    a.meta = {**(a.meta or {}), "lyrics_info": {"language": res["language"], "language_probability": res["language_probability"], "model": res["model"],
+              "source_stem": voc.label, "low_confidence_lines": len(low), "lines": len(segs), "forced_language": req.get("language") or None, "at": now().isoformat(),
+              "note": "Machine transcription of the separated vocals. Accuracy depends heavily on language and singing style; check against the song."}}
     db.add(a); db.commit()
     _finish(job.id, "completed", "completed", None, None, ctx)

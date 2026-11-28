@@ -19,7 +19,7 @@ from .services.separation import demucs, audiosep
 from . import worker
 
 log = logging.getLogger("stemstudio")
-MODES = {"quick2", "quick4", "quick6", "adaptive", "custom", "analysis"}
+MODES = {"quick2", "quick4", "quick6", "adaptive", "custom", "analysis", "lyrics"}
 
 
 @asynccontextmanager
@@ -189,6 +189,7 @@ def delete_project(pid: str, db: Session = Depends(get_db)):
 class JobIn(BaseModel):
     mode: str
     query: str | None = Field(default=None, max_length=120)
+    language: str | None = Field(default=None, pattern=r"^[a-z]{2,3}$")   # lyrics: ISO 639-1 code, empty = auto-detect
 
 
 @app.post("/api/v1/projects/{pid}/jobs", status_code=202)
@@ -205,7 +206,7 @@ def create_job(pid: str, body: JobIn, idempotency_key: str | None = Header(defau
     if outstanding >= settings.max_outstanding_jobs: raise err(429, "QUOTA", "Too many outstanding jobs", True)
     dup = db.scalars(select(Job).where(Job.project_id == pid, Job.status.in_(["queued", "running"]))).first()
     if dup and dup.request_json == body.model_dump(): raise err(409, "DUPLICATE_JOB", f"Identical job {dup.id} already active")
-    if body.mode == "analysis":
+    if body.mode in ("analysis", "lyrics"):
         if not p.current_version_id: raise err(409, "NO_BASE_VERSION", "Run a separation first, then analyse")
         ver = db.get(Version, p.current_version_id)
     else:

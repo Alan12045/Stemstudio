@@ -1,6 +1,6 @@
 :root{
   --bg:#08080A;--bg2:#0D0D10;--surface:#121216;--surface2:#18181D;--surface3:#202027;
-  --border:#26262E;--border2:#34343F;--text:#F2F2F5;--muted:#9494A1;--faint:#62626E;
+  --border:#26262E;--border2:#34343F;--text:#F2F2F5;--muted:#A6A6B3;--faint:#8A8A97;
   --accent:#3DDC97;--accent-ink:#04130C;--warn:#F5B942;--err:#FF6B6B;--ok:#3DDC97;
   --radius:14px;--radius-sm:10px;--shadow:0 10px 30px rgba(0,0,0,.45);
 }
@@ -151,3 +151,16 @@ tr:last-child td{border-bottom:none}
 .modal{width:min(440px,100%);background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
 .dockpop{position:absolute;bottom:calc(100% + 10px);right:0;width:min(360px,92vw);background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);z-index:40}
 .dockpop .field select,.dockpop .field input[type=text]{width:100%}
+.lyrics{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg2);padding:6px}
+.lyric{display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:8px;line-height:1.45}
+.lyric.cur{background:var(--surface3)}.lyric.cur .tx{color:var(--text);font-weight:600}
+.lyric .tx{color:var(--muted);flex:1}.lyric.low .tx{font-style:italic}
+.strip-sub a,.muted a,p a{text-decoration:underline;text-underline-offset:2px}
+.lyric .lt{border:0;background:transparent;color:var(--faint);cursor:pointer;font-variant-numeric:tabular-nums;padding:0;font-size:12px}.lyric .lt:hover{color:var(--accent)}
+
+/* accessibility */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:10px;font-weight:650}
+.skip:focus{top:10px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){.toggle:has(input:checked),.btn.primary,.ms[aria-pressed=true]{outline:2px solid CanvasText}}

@@ -7,6 +7,7 @@ import { DEFAULT_MET, ACCENTS, parseGroups, nearestBeat, type MetSettings } from
 import { keyTonicPc, type Notation } from "../audio/music";
 import SectionBar from "../components/SectionBar";
 import Tuner from "../components/Tuner";
+import Lyrics from "../components/Lyrics";
 import { useStudio } from "../hooks/useStudio";
 import JobPanel from "../components/JobPanel";
 import Instruments from "../components/Instruments";
@@ -32,7 +33,7 @@ export default function Studio() {
   const [playing, setPlaying] = useState(false); const [, tick] = useState(0);
   const [loop, setLoop] = useState<{ a: number; b: number } | null>(null);
   const qs = new URLSearchParams(location.search); // deep links: ?tab=analysis|info, ?export=1
-  const [tab, setTab] = useState<"instruments" | "analysis" | "info">((["analysis", "info"].includes(qs.get("tab") ?? "") ? qs.get("tab") : "instruments") as "instruments" | "analysis" | "info");
+  const [tab, setTab] = useState<"instruments" | "analysis" | "lyrics" | "info">((["analysis", "lyrics", "info"].includes(qs.get("tab") ?? "") ? qs.get("tab") : "instruments") as "instruments" | "analysis" | "lyrics" | "info");
   const [showExport, setShowExport] = useState(qs.get("export") === "1"); const [exp, setExp] = useState<string>(""); const [bits, setBits] = useState("24"); const [tempo, setTempo] = useState(1); const [semis, setSemis] = useState(0); const [metExport, setMetExport] = useState(false);
   const [liveTempo, setLiveTempo] = useState(1); const [livePitch, setLivePitch] = useState(0); const [liveErr, setLiveErr] = useState("");
   const applyLive = async (t: number, p: number) => { setLiveTempo(t); setLivePitch(p); try { await engine.current?.setTempoPitch(t, p); setLiveErr(""); } catch (e) { setLiveErr((e as Error).message); } };
@@ -71,7 +72,7 @@ export default function Studio() {
   const position = useCallback(() => engine.current?.position() ?? 0, []);
   const dur = version.data?.duration_sec ?? 0;
   const toggle = async () => { const e = engine.current; if (!e) return; if (e.playing) { e.pause(); setPlaying(false); } else { await e.play(); setPlaying(true); } };
-  const onKey = (ev: React.KeyboardEvent) => { if (ev.target instanceof HTMLInputElement && ev.target.type !== "range") return; if (ev.code === "Space" && !(ev.target instanceof HTMLButtonElement)) { ev.preventDefault(); toggle(); } };
+  const onKey = (ev: React.KeyboardEvent) => { if (ev.key === "Escape") { setShowExport(false); setShowClick(false); } if (ev.target instanceof HTMLInputElement && ev.target.type !== "range") return; if (ev.code === "Space" && !(ev.target instanceof HTMLButtonElement)) { ev.preventDefault(); toggle(); } };
   const stems = useMemo(() => version.data?.stems ?? [], [version.data]);
   const order = (s: Stem) => (s.role === "residual" ? 2 : s.role === "alternate" ? 1 : 0);
   const sorted = [...stems].sort((a, b) => order(a) - order(b));
@@ -95,7 +96,7 @@ export default function Studio() {
                 <label className="field" style={{ width: 90 }}>Tempo (x)<input type="number" min={0.5} max={2} step={0.05} value={tempo} onChange={(e) => setTempo(Math.max(0.5, Math.min(2, +e.target.value || 1)))} aria-label="Export tempo multiplier" /></label>
                 <label className="field" style={{ width: 90 }}>Pitch (st)<input type="number" min={-12} max={12} step={1} value={semis} onChange={(e) => setSemis(Math.max(-12, Math.min(12, Math.round(+e.target.value || 0))))} aria-label="Export pitch shift in semitones" /></label>
               </div>
-              <label className="toggle" style={{ alignSelf: "flex-start" }}><input type="checkbox" checked={metExport} onChange={(e) => setMetExport(e.target.checked)} disabled={!version.data?.analysis} />Add click track</label>
+              <label className="toggle" style={{ alignSelf: "flex-start" }}><input type="checkbox" checked={metExport} onChange={(e) => setMetExport(e.target.checked)} disabled={!version.data?.analysis?.beats_s?.length} />Add click track</label>
               <button className="btn primary" onClick={doExport}>Render and download</button>
               {exp && <p role="status" className="muted" style={{ margin: 0 }}>{exp}</p>}
               <hr style={{ border: 0, borderTop: "1px solid var(--border)", width: "100%" }} />
@@ -103,7 +104,7 @@ export default function Studio() {
             </div>)}
         </div>
       </AppBar>
-      <main>
+      <main id="main" tabIndex={-1}>
         {saveErr && <p role="alert" className="err">Mix not saved: {saveErr}. Reload to resync.</p>}
         <div className="studio">
           <div>
@@ -134,34 +135,37 @@ export default function Studio() {
                         <label className="knob">Pan <b>{t.pan.toFixed(2)}</b><input type="range" min={-1} max={1} step={0.01} value={t.pan} onChange={(e) => setTrack(s.id, { pan: +e.target.value })} aria-label={`Pan ${s.label}`} /></label>
                       </div>
                     </div>
-                    <Waveform peaks={s.peaks} color={col} duration={dur} position={position} loop={loop} scale={1 / liveTempo} onSeek={(x) => engine.current?.seek(x)} />
+                    <Waveform name={s.label} peaks={s.peaks} color={col} duration={dur} position={position} loop={loop} scale={1 / liveTempo} onSeek={(x) => engine.current?.seek(x)} />
                   </div>); })}
                 {mix && <label className="master"><span className="strip-name" style={{ minWidth: 70 }}>Master</span><input type="range" min={0} max={2} step={0.01} value={mix.master_gain} onChange={(e) => setMaster(+e.target.value)} aria-label="Master gain" /><b className="muted" style={{ fontVariantNumeric: "tabular-nums" }}>{mix.master_gain.toFixed(2)}</b></label>}
               </section>)}
           </div>
           {version.data && (
             <aside className="panel side" aria-label="Analysis">
-              <div className="seg" role="tablist">
-                <button role="tab" aria-selected={tab === "instruments"} onClick={() => setTab("instruments")}>Instruments</button>
-                <button role="tab" aria-selected={tab === "analysis"} onClick={() => setTab("analysis")}>Key &amp; chords</button>
-                <button role="tab" aria-selected={tab === "info"} onClick={() => setTab("info")}>Details</button></div>
-              {tab === "instruments" ? <Instruments cands={version.data.candidates} /> : tab === "analysis" ? (
+              <div className="seg" role="tablist" aria-label="Side panel" onKeyDown={(e) => { const ids = ["instruments", "analysis", "lyrics", "info"] as const; const i = ids.indexOf(tab); const n = e.key === "ArrowRight" ? (i + 1) % 4 : e.key === "ArrowLeft" ? (i + 3) % 4 : e.key === "Home" ? 0 : e.key === "End" ? 3 : -1; if (n >= 0) { e.preventDefault(); setTab(ids[n]); setTimeout(() => (document.getElementById("tab-" + ids[n]) as HTMLElement | null)?.focus(), 0); } }}>
+                <button id="tab-instruments" role="tab" tabIndex={tab === "instruments" ? 0 : -1} aria-controls="tabpanel" aria-selected={tab === "instruments"} onClick={() => setTab("instruments")}>Instruments</button>
+                <button id="tab-analysis" role="tab" tabIndex={tab === "analysis" ? 0 : -1} aria-controls="tabpanel" aria-selected={tab === "analysis"} onClick={() => setTab("analysis")}>Key &amp; chords</button>
+                <button id="tab-lyrics" role="tab" tabIndex={tab === "lyrics" ? 0 : -1} aria-controls="tabpanel" aria-selected={tab === "lyrics"} onClick={() => setTab("lyrics")}>Lyrics</button>
+                <button id="tab-info" role="tab" tabIndex={tab === "info" ? 0 : -1} aria-controls="tabpanel" aria-selected={tab === "info"} onClick={() => setTab("info")}>Details</button></div>
+              <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>{tab === "instruments" ? <Instruments cands={version.data.candidates} /> : tab === "lyrics" ? (
+                <Lyrics pid={id} vid={version.data.id} a={version.data.analysis} pos={position()} onSeek={(t) => engine.current?.seek(t)} canRun={!p?.active_job} running={!!p?.active_job} hasVocals={stems.some((x) => x.role === "active" && `${x.label} ${x.family}`.toLowerCase().includes("vocal"))} />
+              ) : tab === "analysis" ? (
                 <AnalysisPanel pid={id} vid={version.data.id} a={version.data.analysis} pos={position()} onSeek={(t) => engine.current?.seek(t)} canRun={!p?.active_job} running={anaBusy || !!p?.active_job}
                   tempo={liveTempo} semis={livePitch} dur={dur} position={position} notation={notation} onNotation={setNotation} sa={saOv} onSa={setSaOv} saPc={saPc} onRun={async () => { setAnaBusy(true); try { await api.startJob(id, "analysis"); qc.invalidateQueries({ queryKey: ["project", id] }); } catch (e) { alert((e as Error).message); } finally { setAnaBusy(false); } }} />
               ) : (
                 <div><p className="muted" style={{ marginTop: 0 }}>Mode: {version.data.mode}. Sum of stems + residual vs original: relative RMS error {version.data.model_config.consistency?.relative_rms_error?.toExponential(2) ?? "n/a"} ({version.data.model_config.consistency?.pass ? "pass" : "fail"}; gate 1e-5).</p>
-                  <p className="muted">Lyrics are not part of this build.</p></div>)}
+                  </div>)}</div>
             </aside>)}
         </div>
       </main>
       {showTuner && <Tuner onClose={() => setShowTuner(false)} notation={notation} saPc={saPc} />}
       {version.data && (
-        <div className="dock" role="toolbar" aria-label="Transport">
-          <div className="dock-in">
+        <div className="dock" role="region" aria-label="Transport controls">
+          <div className="dock-in" role="toolbar" aria-label="Transport">
             <div className="dock-top">
               <button className="play" onClick={toggle} disabled={!loaded} aria-label={playing ? "Pause" : "Play"}>{playing ? <PauseIcon /> : <PlayIcon />}</button>
               <span className="time" aria-live="off"><b>{fmt(position() / liveTempo)}</b> / {fmt(dur / liveTempo)}{liveTempo !== 1 ? ` · ${liveTempo.toFixed(2)}x` : ""}</span>
-              <input type="range" min={0} max={dur} step={0.01} value={position()} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label="Seek" style={{ flex: 1, minWidth: 160 }} />
+              <input type="range" min={0} max={dur} step={0.01} value={position()} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label="Seek" aria-valuetext={`${fmt(position() / liveTempo)} of ${fmt(dur / liveTempo)}`} style={{ flex: 1, minWidth: 160 }} />
             </div>
             <div className="dock-ctl">
               <div className="group">Speed <input type="range" min={0.5} max={2} step={0.05} value={liveTempo} onChange={(e) => applyLive(+e.target.value, livePitch)} aria-label="Live playback speed, pitch preserved" />
@@ -173,13 +177,13 @@ export default function Studio() {
               <span className="grow" />
               {liveErr && <span className="err" role="alert">{liveErr}</span>}
               <div className="pop-wrap">
-                <label className="toggle"><input type="checkbox" checked={metOn} onChange={(e) => setMetOn(e.target.checked)} disabled={!version.data.analysis} />Metronome</label>
+                <label className="toggle"><input type="checkbox" checked={metOn} onChange={(e) => setMetOn(e.target.checked)} disabled={!version.data.analysis?.beats_s?.length} />Metronome</label>
               </div>
               <div className="pop-wrap">
-                <button className="btn sm" onClick={() => setShowClick((x) => !x)} aria-expanded={showClick} disabled={!version.data.analysis} title={version.data.analysis ? "" : "Run the analysis first: the click follows the detected beats"}>Click settings</button>
-                {showClick && version.data.analysis && (
+                <button className="btn sm" onClick={() => setShowClick((x) => !x)} aria-expanded={showClick} disabled={!version.data.analysis?.beats_s?.length} title={version.data.analysis?.beats_s?.length ? "" : "Run the analysis first: the click follows the detected beats"}>Click settings</button>
+                {showClick && version.data.analysis?.beats_s?.length ? (
                   <div className="dockpop" role="dialog" aria-label="Metronome settings">
-                    <div className="row"><div className="eyebrow">Click settings</div><span className="grow" /><button className="btn sm ghost" onClick={() => setShowClick(false)} aria-label="Close click settings">Done</button></div>
+                    <div className="row"><div className="eyebrow">Click settings</div><span className="grow" /><button className="btn sm ghost" onClick={() => setShowClick(false)} aria-label="Done, close click settings">Done</button></div>
                     <label className="field">Click volume <b style={{ color: "var(--muted)" }}>{Math.round(met.volume * 100)}%</b>
                       <input type="range" min={0.05} max={1.5} step={0.05} value={met.volume} onChange={(e) => patchMet({ volume: +e.target.value })} aria-label="Click volume" /></label>
                     <div className="row">
@@ -197,7 +201,7 @@ export default function Studio() {
                     <div className="row"><button className="btn sm" onClick={() => patchMet({ downbeatIdx: nearestBeat(version.data!.analysis!.beats_s, position()) })}>Set bar 1 at playhead</button>
                       <span className="strip-sub">The detected beats do not say which one starts a bar. Use this if the accent lands on the wrong beat.</span></div>
                     <p className="strip-sub" style={{ margin: 0 }}>Clicks follow the detected beat grid, the live speed, and the loop. Settings are remembered.</p>
-                  </div>)}
+                  </div>) : null}
               </div>
               <button className="btn sm" disabled={!loaded} onClick={() => { const a = position(); const l = { a, b: Math.min(dur, a + 8) }; setLoop(l); engine.current?.setLoop(l); }}>Loop 8 s</button>
               <button className="btn sm" disabled={!loop} onClick={() => { setLoop(null); engine.current?.setLoop(null); }}>Clear loop</button>
