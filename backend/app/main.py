@@ -332,8 +332,8 @@ def patch_stem(pid: str, vid: str, sid: str, body: StemPatch, db: Session = Depe
 
 class ExportIn(BaseModel):
     version_id: str = "current"
-    kind: str = "mix"            # mix | stem
-    stem_id: str | None = None
+    kind: str = "mix"            # only the full mix is rendered (see create_export)
+    stem_id: str | None = None   # unused; a single stem downloads from its own download_url
     bit_depth: str = "24"        # 16 | 24 | 32f
     tempo: float = Field(default=1.0, ge=0.5, le=2.0)
     semitones: float = Field(default=0.0, ge=-12, le=12)
