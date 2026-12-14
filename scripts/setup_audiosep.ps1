@@ -19,4 +19,4 @@ foreach ($f in "audiosep_base_4M_steps.ckpt","music_speech_audioset_epoch_15_esc
 $envf = Join-Path $root ".env"; if (-not (Test-Path $envf)) { New-Item $envf -ItemType File | Out-Null }
 $keep = Get-Content $envf | Where-Object { $_ -notmatch "^AUDIOSEP_" }
 $keep + "AUDIOSEP_DIR=$D" + "AUDIOSEP_PYTHON=$py" | Set-Content $envf
-Write-Host "AudioSep installed. Restart the app, then check /api/health (open_vocab.available)."
+Write-Host "AudioSep installed. Restart the app, then check /api/v1/health (open_vocab.available)."

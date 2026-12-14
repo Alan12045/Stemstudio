@@ -16,7 +16,7 @@ Not verified: Windows setup scripts (written, never run on Windows), browser pla
 - **Tempo/pitch export** uses FFmpeg rubberband when your ffmpeg build has it, otherwise an asetrate+atempo fallback (the export report says which). Tested on synthetic tones only.
 - **Metronome/count-in** follow the analysed beat grid, so they are only as good as it; clicks are not scheduled across an A-B loop wrap.
 - **Quick 6** is disabled unless ENABLE_QUICK6=true: it has no benchmark yet.
-- **Lyrics** are not implemented. **AudioSep** adapter is not yet built; unextracted open-vocabulary instruments remain "detected, not extracted".
+- **Lyrics** (faster-whisper) and the **AudioSep** adapter are implemented; their limits are in the two sections below. An instrument with no extractor installed still shows as "detected, not extracted".
 - Studio page has not been verified with a browser screenshot on a populated project; only the library page was.
 
 ## Live tempo and pitch (feature/live-tempo-pitch)

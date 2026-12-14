@@ -12,4 +12,4 @@ mkdir -p "$D/checkpoint"; H=https://huggingface.co/spaces/Audio-AGI/AudioSep/res
 for f in audiosep_base_4M_steps.ckpt music_speech_audioset_epoch_15_esc_89.98.pt; do [ -s "$D/checkpoint/$f" ] || curl -L -o "$D/checkpoint/$f" "$H/$f"; done
 touch .env; grep -v '^AUDIOSEP_' .env > .env.tmp || true; mv .env.tmp .env
 printf 'AUDIOSEP_DIR=%s\nAUDIOSEP_PYTHON=%s\n' "$D" "$V/bin/python" >> .env
-echo "AudioSep installed. Restart the app, then check /api/health (open_vocab.available)."
+echo "AudioSep installed. Restart the app, then check /api/v1/health (open_vocab.available)."
