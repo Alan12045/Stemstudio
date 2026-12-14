@@ -149,4 +149,4 @@ This project is explicit about what it has and has not verified. Read [`docs/LIM
 
 Built on [Demucs](https://github.com/facebookresearch/demucs), [AudioSep](https://github.com/Audio-AGI/AudioSep), AST and CLAP via Hugging Face Transformers, [librosa](https://librosa.org) and [SoundTouchJS](https://github.com/cutterbl/SoundTouchJS) (MPL-2.0). Model weights keep their own licences.
 
-No licence file is included yet.
+Stem Studio is released under the [MIT licence](LICENSE).

@@ -306,7 +306,7 @@ def _adaptive(ctx, db, job, ver, mix, n, mix_asset, tmp, req):
     queue = [c for c in cands if rows[c["label"]].status == "detected" and c["label"] not in fam_map and c["label"] not in ("choir",)][: settings.auto_extract_limit]
     health = audiosep.health()
     forced = []
-    if settings.classical_auto and health["available"]:   # Alan's standing request: always try classical instruments, even when discovery is only "uncertain"
+    if settings.classical_auto and health["available"]:   # the project's standing request: always try classical instruments, even when discovery is only "uncertain"
         forced = sorted([c for c in cands if c["label"] in CLASSICAL and rows[c["label"]].status == "uncertain"], key=lambda c: -c["score"])[: settings.classical_auto_limit]
     work = other.copy(); extracted = []
     for c in queue + forced:

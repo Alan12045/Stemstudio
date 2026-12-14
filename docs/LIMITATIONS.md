@@ -23,7 +23,7 @@ Not verified: Windows setup scripts (written, never run on Windows), browser pla
 - Playback speed 0.5-2.0x and pitch -12..+12 semitones use SoundTouch (MPL-2.0) per stem in AudioWorklets. CPU cost grows with the number of stems; quality drops outside about 0.7x to 1.5x.
 - Offline test (headless Chrome, synthetic tones, 4 stems): rendered lengths matched the expected length exactly, and the four stems were bit-identical, so no drift between stems. Pitch was measured with a crude zero-crossing estimate and landed within about 3% of target; this is not a perceptual or accuracy benchmark.
 - Metronome clicks do not account for SoundTouch's processing latency (tens of ms).
-- Not yet tried on Alan's machine or with real stems in a populated Studio page; timeline scaling was verified only on a synthetic test page.
+- Not yet tried on the local machine or with real stems in a populated Studio page; timeline scaling was verified only on a synthetic test page.
 
 ## Song sections, smart metronome, tuner, sargam names
 - **Song sections** are heuristic. They come from repeated chroma and timbre patterns plus loudness: unique first part = Intro, unique last part = Outro, repeated parts = Verse, the loudest repeated part = Chorus, anything else "Section A/B...". They are labelled "estimated" in the UI. Tracks under about 40 s get none. Checked on two real songs by reading the output and on a synthetic A-B-A-B-A test of structure only; no annotated data, so no accuracy figure.

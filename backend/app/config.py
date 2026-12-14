@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     heartbeat_stale_sec: int = 120
     auto_extract_limit: int = 12
     whisper_model: str = "small"        # tiny | base | small | medium (lyrics). Bigger is slower and better.
-    classical_auto: bool = True          # Alan's standing instruction: try classical Indian instruments on every Adaptive run (needs AudioSep)
+    classical_auto: bool = True          # the project's standing instruction: try classical Indian instruments on every Adaptive run (needs AudioSep)
     classical_auto_limit: int = 3
     enable_quick6: bool = False         # blueprint 16: Quick 6 only after its benchmark passes
     audiosep_python: str = ""            # python of the AudioSep venv (written by scripts/setup_audiosep.*)
