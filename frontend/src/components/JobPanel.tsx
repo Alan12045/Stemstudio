@@ -8,6 +8,8 @@ const STAGES = ["queued", "preprocessing", "detecting", "separating", "validatin
 export default function JobPanel({ project, onDone }: { project: Project; onDone: () => void }) {
   const qc = useQueryClient();
   const [query, setQuery] = useState(""); const [err, setErr] = useState("");
+  const models = useQuery({ queryKey: ["models"], queryFn: api.models });   // shared with the library page
+  const quick6 = models.data?.capabilities?.quick6;                         // false unless ENABLE_QUICK6 is on
   const jobId = project.active_job?.job_id ?? null;
   const job = useQuery({ queryKey: ["job", jobId], queryFn: () => api.job(jobId!), enabled: !!jobId, refetchInterval: 1500 });
   const j = job.data ?? project.active_job;
@@ -29,7 +31,9 @@ export default function JobPanel({ project, onDone }: { project: Project; onDone
       <div className="modes">
         <button className="mode" disabled={busy} onClick={() => start.mutate({ mode: "quick2" })}><strong>Quick 2</strong><span>Vocals + accompaniment</span></button>
         <button className="mode" disabled={busy} onClick={() => start.mutate({ mode: "quick4" })}><strong>Quick 4</strong><span>Vocals, drums, bass, other</span></button>
-        <button className="mode" disabled title="Experimental, not benchmarked. Enable with ENABLE_QUICK6=true in .env"><strong>Quick 6</strong><span>Off until benchmarked</span></button>
+        <button className="mode" disabled={busy || !quick6} onClick={() => start.mutate({ mode: "quick6" })}
+          title={quick6 ? "Experimental six-stem model, not benchmarked" : "Experimental, not benchmarked. Enable with ENABLE_QUICK6=true in .env"}>
+          <strong>Quick 6</strong><span>{quick6 ? "Vocals, drums, bass, guitar, piano, other" : "Off until benchmarked"}</span></button>
         <button className="mode hl" disabled={busy} onClick={() => start.mutate({ mode: "adaptive" })}><strong>Adaptive</strong><span>Discover instruments, extract what models support</span></button>
       </div>
       <form className="row" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); if (query.trim()) start.mutate({ mode: "custom", q: query.trim() }); }}>

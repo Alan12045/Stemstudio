@@ -118,14 +118,17 @@ def _finish(job_id, status, stage, code, msg, ctx, progress=None):
         j = db.get(Job, job_id)
         if j.lease_token != ctx.lease and status != "cancelled":
             return
+        vid = j.version_id
+        # Failed and cancelled attempts publish nothing, so drop the uncommitted stems first: _discard_version starts with a
+        # rollback, which would otherwise throw away the job status written below and leave the job "running" for ever.
+        if status in ("failed", "cancelled") and vid:
+            _discard_version(db, vid)
         j.status, j.stage, j.error_code, j.error_message = status, stage, code, msg
         p = db.get(Project, j.project_id)
-        if j.version_id:
-            v = db.get(Version, j.version_id)
+        if vid:
+            v = db.get(Version, vid)
             if status in ("completed", "partial") and v:
                 v.status = "committed"; p.current_version_id = v.id
-        if status in ("failed", "cancelled") and j.version_id:
-            _discard_version(db, j.version_id)
         if p.status != "deleted":
             p.status = "ready" if (p.current_version_id) else ("failed" if status == "failed" else "new")
         _evt(db, j, {"final": True, "error_code": code, "error_message": msg})
@@ -137,10 +140,13 @@ def _discard_version(db, vid):
     db.rollback()
     v = db.get(Version, vid)
     if not v or v.status == "committed": return
-    for st in db.scalars(select(Stem).where(Stem.version_id == vid)):
-        a = db.get(Asset, st.asset_id)
+    stems = list(db.scalars(select(Stem).where(Stem.version_id == vid)))
+    assets = [db.get(Asset, st.asset_id) for st in stems]
+    for st in stems: db.delete(st)
+    db.flush()          # the stem rows go first: assets.id is referenced by stems.asset_id and the FK is enforced
+    for a in assets:
         if a: (settings.storage_root / a.object_key).unlink(missing_ok=True); db.delete(a)
-        db.delete(st)
+    db.flush()
 
 
 def _pipeline(ctx: _Ctx):

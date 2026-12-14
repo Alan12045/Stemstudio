@@ -332,8 +332,8 @@ def patch_stem(pid: str, vid: str, sid: str, body: StemPatch, db: Session = Depe
 
 class ExportIn(BaseModel):
     version_id: str = "current"
-    kind: str = "mix"            # mix | stem
-    stem_id: str | None = None
+    kind: str = "mix"            # only the full mix is rendered (see create_export)
+    stem_id: str | None = None   # unused; a single stem downloads from its own download_url
     bit_depth: str = "24"        # 16 | 24 | 32f
     tempo: float = Field(default=1.0, ge=0.5, le=2.0)
     semitones: float = Field(default=0.0, ge=-12, le=12)
@@ -343,6 +343,8 @@ class ExportIn(BaseModel):
 @app.post("/api/v1/projects/{pid}/exports", status_code=201)
 def create_export(pid: str, body: ExportIn, db: Session = Depends(get_db)):
     p, v = _version(db, pid, body.version_id)
+    if body.kind != "mix":     # only the full mix is rendered; a single stem has its own download_url
+        raise err(422, "UNSUPPORTED_EXPORT", f"kind must be 'mix'; '{body.kind}' is not implemented")
     sub = {"16": "PCM_16", "24": "PCM_24", "32f": "FLOAT"}.get(body.bit_depth)
     if not sub: raise err(422, "INVALID_BIT_DEPTH", "bit_depth must be 16, 24 or 32f")
     stems = db.scalars(select(Stem).where(Stem.version_id == v.id)).all()
