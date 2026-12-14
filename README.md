@@ -62,7 +62,7 @@ Captured from the running app in headless Chrome on a real Quick 4 run.
 
 ## Quick start (Windows)
 
-You need **Python 3.10 or 3.11** (3.12+ does not work with the pinned PyTorch), **Node 20+** and **FFmpeg**.
+You need **Python 3.10 or 3.11** (the setup scripts look for one of these), **Node 20+** and **FFmpeg**.
 
 ```powershell
 winget install Python.Python.3.11 OpenJS.NodeJS.LTS Gyan.FFmpeg    # then reopen the terminal
@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1
 ```
 
-Open <http://127.0.0.1:8000>. The first separation downloads model weights into `data/models` (Demucs about 80 MB, AST about 350 MB, CLAP about 1.2 GB). It runs on CPU: expect a few minutes per song for Quick 4. Existing databases are migrated automatically on start.
+Open <http://127.0.0.1:8000>. Model weights download into `data/models` on first use: Demucs (about 80 MB) on the first Quick run, then AST (about 330 MB) and CLAP (about 590 MB) on the first **Adaptive** run. It runs on CPU: expect a few minutes per song for Quick 4. Existing databases are migrated automatically on start.
 
 ### Optional: classical and open-vocabulary extraction
 
@@ -82,12 +82,12 @@ This installs [AudioSep](https://github.com/Audio-AGI/AudioSep) into its own vir
 
 ### Linux and macOS
 
-`scripts/setup.sh`, then `PYTHONPATH=backend uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+`scripts/setup.sh`, then, in the same shell so the virtualenv is active, `PYTHONPATH=backend uvicorn app.main:app --host 127.0.0.1 --port 8000`.
 
 ## Using it
 
 1. Drop a song on the library page and confirm you have the rights to it.
-2. Choose a mode: **Quick 2**, **Quick 4**, **Adaptive** (discover, then extract what the installed models can) or **Custom** (type an instrument).
+2. Choose a mode: **Quick 2**, **Quick 4**, **Adaptive** (discover, then extract what the installed models can) or **Custom** (type an instrument; it adds an extraction to the project's current separation, so run one of the others first).
 3. Mix in the studio. Use **Key & chords** for the analysis, **Click settings** for the metronome, **Tuner** in the top bar, and **Export** when you are done.
 4. For sections on a track, press **Analyse** (or **Re-run analysis**). Tracks under about 40 s get none.
 
@@ -109,7 +109,7 @@ backend/
 frontend/src/
   audio/               Web Audio engine, metronome, SoundTouch, music theory, tuner DSP
   components/ pages/   mixer, waveforms, chord strip, sections, tuner, analysis panel
-model_envs/            isolated runners for Demucs and AudioSep
+model_envs/            isolated runners for Demucs, AudioSep and Whisper
 configs/               instrument taxonomy and model registry
 migrations/            Alembic migrations
 scripts/               setup, run and benchmark scripts
@@ -121,7 +121,7 @@ docs/                  limitations, open-vocabulary notes, benchmarks, screensho
 - **Backend:** Python, FastAPI, SQLAlchemy, Alembic, SQLite, librosa, PyTorch (CPU)
 - **Models:** Demucs `htdemucs` (separation), Audio Spectrogram Transformer and CLAP (discovery), AudioSep (optional, text-queried extraction)
 - **Frontend:** React 18, TypeScript, Vite, TanStack Query, Web Audio API, SoundTouch (AudioWorklet)
-- **Quality:** pytest and Vitest suites, a headless-browser check that stems stay sample-aligned under live tempo and pitch
+- **Quality:** pytest and Vitest suites, plus a headless-Chrome check that stems stay sample-aligned under live tempo and pitch (see [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md))
 
 ## Development
 
@@ -133,6 +133,10 @@ cd frontend && npm test && npx tsc --noEmit          # frontend tests and typech
 ```
 
 Settings are read from `.env` (copy `.env.example`): `DEVICE`, `ENABLE_QUICK6`, `AUDIOSEP_DIR`, `CLASSICAL_AUTO` and more.
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the test commands and the PR checklist; participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md). Please report security issues privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Limitations
 
