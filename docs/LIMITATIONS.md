@@ -3,7 +3,7 @@
 Deviations from the blueprint, made because the owner asked for a locally runnable product, not a deployment:
 1. SQLite + in-process job queue instead of PostgreSQL + Redis + Celery. SQLAlchemy models and an Alembic migration are portable; the production path (Postgres/Celery/S3, Docker) is not built or tested.
 2. No accounts, sessions, rate limits or TLS. The server binds to 127.0.0.1 only. Do not expose it to a network.
-3. Not built: chords, lyrics, BPM/key detection, tempo/pitch change, metronome (P1); mobile layout polish; screen-reader audit; Quick 6 (code path exists, marked experimental, not benchmarked).
+3. Still missing: a screen-reader pass (an automated axe-core scan has run, but not NVDA or VoiceOver), phone testing (the layout has two CSS breakpoints and has not been tried on a phone), and Quick 6 (code path exists, marked experimental, not benchmarked). Chords, lyrics, BPM/key detection, tempo/pitch change and the metronome were listed as missing here and are now built; their limits are in the sections below.
 4. Open-vocabulary extraction: see OPEN_VOCAB.md.
 5. Discovery thresholds are proposed defaults, uncalibrated. Scores are raw similarity, never probabilities. The 4 labelled fixed-stem checks below are the only quality evidence.
 
@@ -14,10 +14,10 @@ Not verified: Windows setup scripts (written, never run on Windows), browser pla
 ## Added in the polish pass
 - **Tempo/key/chords** are heuristic estimates (librosa beat tracking, Krumhansl-Schmuckler key, chroma-template chords with Viterbi smoothing). Verified only on synthetic fixtures with known truth plus one real-song sanity run; no accuracy figure is claimed. Half/double tempo and relative major/minor mix-ups are expected; every value is editable and edits survive re-analysis.
 - **Tempo/pitch export** uses FFmpeg rubberband when your ffmpeg build has it, otherwise an asetrate+atempo fallback (the export report says which). Tested on synthetic tones only.
-- **Metronome/count-in** follow the analysed beat grid, so they are only as good as it; clicks are not scheduled across an A-B loop wrap.
+- **Metronome/count-in** follow the analysed beat grid, so they are only as good as it. Inside an A-B loop the click schedule wraps back to the loop start with the audio (`frontend/src/audio/engine.ts`, covered by a test).
 - **Quick 6** is disabled unless ENABLE_QUICK6=true: it has no benchmark yet.
 - **Lyrics** (faster-whisper) and the **AudioSep** adapter are implemented; their limits are in the two sections below. An instrument with no extractor installed still shows as "detected, not extracted".
-- Studio page has not been verified with a browser screenshot on a populated project; only the library page was.
+- The studio screenshots in `docs/screenshots/` come from a real Quick 4 run in headless Chrome; nothing has been checked in a second browser or on a phone.
 
 ## Live tempo and pitch (feature/live-tempo-pitch)
 - Playback speed 0.5-2.0x and pitch -12..+12 semitones use SoundTouch (MPL-2.0) per stem in AudioWorklets. CPU cost grows with the number of stems; quality drops outside about 0.7x to 1.5x.
