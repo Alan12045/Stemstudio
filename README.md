@@ -29,7 +29,7 @@ Everything runs locally. The server binds to `127.0.0.1`, there is no login, and
 | | |
 |---|---|
 | **Stem separation** | Quick 2 (vocals + accompaniment) and Quick 4 (vocals, drums, bass, other) with Demucs `htdemucs`. Stems are sample-aligned and verified: `sum(stems) + residual` must reproduce the mixture within a strict error gate, or the job fails loudly. |
-| **Open-vocabulary discovery** | AST (AudioSet tags) plus CLAP text-prompt similarity over a 40-instrument, alias-aware taxonomy you can extend in `configs/taxonomy.json`. Each candidate is reported as *detected* or *uncertain*, with time spans and the evidence behind it. |
+| **Open-vocabulary discovery** | AST (AudioSet tags) plus CLAP text-prompt similarity over a 41-instrument, alias-aware taxonomy you can extend in `configs/taxonomy.json`. Each candidate is reported as *detected* or *uncertain*, with time spans and the evidence behind it. |
 | **Classical instrument extraction** | Optional AudioSep integration extracts text-queried instruments from the "other" stem one at a time (tabla, dholak, mridangam, sitar, veena, tanpura, sarod, santoor, harmonium, bansuri, shehnai, or any phrase you type). With `CLASSICAL_AUTO=true` every Adaptive run also attempts the classical candidates. Results are labelled experimental. |
 | **Honest by design** | Instruments that are detected but cannot be extracted show as *detected, not extracted*. Every extracted stem carries quality checks and warnings. No fabricated detections, no placeholder controls. |
 | **Tempo, key and chords** | BPM and beat grid, musical key, and a beat-synchronous chord timeline with a Viterbi smoother. Everything is editable, and your corrections survive re-analysis. |
